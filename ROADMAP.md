@@ -1,0 +1,25 @@
+# Corruptix roadmap
+
+## v0.1.0 — Functional foundation
+
+- [x] Set up the Python 3.12 package, uv lockfile, CLI, and quality tooling.
+- [x] Add configuration, structured logging, and explicit application errors.
+- [x] Define versioned Artifact and EvidenceItem models.
+- [x] Safely ingest bounded UTF-8 diagnostic text and identify content with SHA-256.
+- [x] Detect a basic AddressSanitizer report and report metadata through the CLI.
+- [x] Add synthetic fixtures and tests for accepted and rejected inputs.
+- [x] Document installation, architecture, limitations, and CI.
+
+## v0.2.0 — Deterministic diagnostic analysis
+
+- Add a real AddressSanitizer parser with source provenance, diagnostic categories, and `UNKNOWN` when evidence is insufficient.
+- Add Finding, DiagnosticReport, and AnalysisResult models and JSON/Markdown reports.
+- Add local SQLite persistence and duplicate grouping from normalized evidence.
+
+## Later research milestones
+
+- Add optional local Ollama inference with structured responses, evidence checks, redaction, and deterministic fallback.
+- Establish labeled development and held-out datasets with reproducible experiment manifests and measured metrics.
+- Add UBSan and GDB transcript parsers, then shared-service local API and dashboard.
+
+Features and research metrics will be documented only after implementation and measurement.
