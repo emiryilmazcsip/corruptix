@@ -12,6 +12,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
+      - run: uv run corruptix --version
+      - run: uv run corruptix doctor --json
+      - run: uv run corruptix analyze examples/diagnostic_reports/sample.log --json
       - run: uv run pytest
       - run: uv run ruff check .
       - run: uv run ruff format --check .
