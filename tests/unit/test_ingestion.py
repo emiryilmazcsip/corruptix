@@ -57,14 +57,20 @@ def test_symlink_file_and_parent(tmp_path: Path) -> None:
     target = tmp_path / "target.log"
     target.write_bytes(SAMPLE.read_bytes())
     link = tmp_path / "link.log"
-    link.symlink_to(target)
+    try:
+        link.symlink_to(target)
+    except PermissionError:
+        pytest.skip("Symbolic link creation is unavailable")
     with pytest.raises(ArtifactError, match="Symbolic links"):
         analyze_artifact(link, AppConfig())
     directory = tmp_path / "directory"
     directory.mkdir()
     (directory / "sample.log").write_bytes(SAMPLE.read_bytes())
     parent_link = tmp_path / "directory_link"
-    parent_link.symlink_to(directory, target_is_directory=True)
+    try:
+        parent_link.symlink_to(directory, target_is_directory=True)
+    except PermissionError:
+        pytest.skip("Directory symbolic link creation is unavailable")
     with pytest.raises(ArtifactError, match="Symbolic links"):
         analyze_artifact(parent_link / "sample.log", AppConfig())
 

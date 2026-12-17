@@ -16,7 +16,7 @@ def test_help_and_version() -> None:
     assert runner.invoke(app, ["--help"]).exit_code == 0
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "0.1.0" in result.stdout
+    assert "0.1.1" in result.stdout
 
 
 def test_doctor_without_ollama(monkeypatch: MonkeyPatch) -> None:
@@ -59,9 +59,13 @@ def test_rejected_artifacts_have_predictable_exit_codes(
         assert json.loads(result.stdout)["exit_code"] == expected_code
 
     symlink = tmp_path / "link.log"
-    symlink.symlink_to(tmp_path / "unsupported.log")
-    result = runner.invoke(app, ["analyze", str(symlink), "--json"])
-    assert result.exit_code == 2
+    try:
+        symlink.symlink_to(tmp_path / "unsupported.log")
+    except PermissionError:
+        pass  # Windows hosts may forbid unprivileged symbolic link creation.
+    else:
+        result = runner.invoke(app, ["analyze", str(symlink), "--json"])
+        assert result.exit_code == 2
 
     monkeypatch.setenv("CORRUPTIX_MAX_ARTIFACT_BYTES", "10")
     result = runner.invoke(
