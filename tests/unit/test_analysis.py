@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from corruptix.core.analysis import analyze_report
 from corruptix.core.config import AppConfig
 from corruptix.models.diagnostic import AnalysisResult
+from corruptix.parsers.asan import parse_asan
 from corruptix.reporting.markdown import render_markdown
 
 SAMPLE = Path(__file__).parents[2] / "examples/diagnostic_reports/sample.log"
@@ -86,3 +87,41 @@ def test_parser_stops_at_next_asan_report(tmp_path: Path) -> None:
     result = analyze_report(path, AppConfig())
     assert result.finding.classification == "heap-use-after-free"
     assert len(result.report.stack_frames) == 1
+
+
+def test_asan_frames_preserve_cxx_signatures_and_locations() -> None:
+    report = parse_asan(
+        "==159==ERROR: AddressSanitizer: heap-use-after-free\n"
+        "    #0 0x56054bc05fe0 in std::__atomic_base<bool>::load(std::memory_order) "
+        "const /usr/include/c++/15/bits/atomic_base.h:501\n"
+        "    #1 0x56054bbfed03 in vedit::GlobalSearch::runScan(SearchOptions const&, "
+        "unsigned long long) /vedit-build/src/global_search.cpp:330\n"
+        "    #2 0x56054bc0f078 in void std::__invoke_impl<void, bool*>"
+        "(bool*) /usr/include/c++/15/bits/invoke.h:76\n"
+        "    #3 0x0001 in read_value example.c:12\n"
+        "    #4 0x0002 in read_value C:\\Users\\emirl\\main.cpp:14\n"
+        "    #5 0x0003 (/usr/lib/libc.so+0xa9513) (BuildId: abc)\n"
+        "    #6 0x0004 in unresolved_function\n",
+        uuid4(),
+    )
+    frames = report.stack_frames
+    assert len(frames) == 7
+    assert frames[0].function == (
+        "std::__atomic_base<bool>::load(std::memory_order) const"
+    )
+    assert frames[0].location == "/usr/include/c++/15/bits/atomic_base.h:501"
+    assert frames[1].function == (
+        "vedit::GlobalSearch::runScan(SearchOptions const&, unsigned long long)"
+    )
+    assert frames[1].location == "/vedit-build/src/global_search.cpp:330"
+    assert frames[2].function == "void std::__invoke_impl<void, bool*>(bool*)"
+    assert frames[2].location == "/usr/include/c++/15/bits/invoke.h:76"
+    assert frames[3].function == "read_value"
+    assert frames[3].location == "example.c:12"
+    assert frames[4].location == r"C:\Users\emirl\main.cpp:14"
+    assert frames[5].function is None
+    assert frames[5].location == "(/usr/lib/libc.so+0xa9513) (BuildId: abc)"
+    assert frames[6].function == "unresolved_function"
+    assert frames[6].location is None
+    evidence = {item.id: item for item in report.evidence}
+    assert evidence[frames[0].evidence_id].start_line == 2

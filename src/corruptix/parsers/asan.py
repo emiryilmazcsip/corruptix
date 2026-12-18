@@ -11,8 +11,25 @@ HEADER = re.compile(r"^==\d+==ERROR: AddressSanitizer: (?P<category>[\w-]+)\b")
 ACCESS = re.compile(r"^(?P<kind>READ|WRITE) of size (?P<size>\d+)\b")
 FRAME = re.compile(
     r"^\s*#(?P<index>\d+)\s+(?P<address>0x[0-9a-fA-F]+)"
-    r"(?:\s+in\s+(?P<function>\S+)(?:\s+(?P<location>.+))?|\s+(?P<other>.+))?"
+    r"(?:\s+(?P<details>.+))?$"
 )
+LOCATION_START = re.compile(
+    r"\s+(?=(?:/|\.\.?[\\/]|[A-Za-z]:[\\/]"
+    r"|[^\s()]+:\d+(?::\d+)?(?:\s|$)"
+    r"|\([^)]*\+0x[0-9a-fA-F]+\)))"
+)
+
+
+def _frame_details(details: str | None) -> tuple[str | None, str | None]:
+    if details is None:
+        return None, None
+    if not details.startswith("in "):
+        return None, details
+    symbol = details[3:]
+    location = LOCATION_START.search(symbol)
+    if location is None:
+        return symbol, None
+    return symbol[: location.start()], symbol[location.end() :]
 
 
 def parse_asan(text: str, artifact_id: UUID) -> DiagnosticReport:
@@ -56,6 +73,7 @@ def parse_asan(text: str, artifact_id: UUID) -> DiagnosticReport:
             )
         frame = FRAME.match(line)
         if frame and len(frames) < 64:
+            function, location = _frame_details(frame["details"])
             item = EvidenceItem(
                 artifact_id=artifact_id,
                 start_line=number,
@@ -68,8 +86,8 @@ def parse_asan(text: str, artifact_id: UUID) -> DiagnosticReport:
                 StackFrame(
                     index=int(frame["index"]),
                     address=frame["address"],
-                    function=frame["function"],
-                    location=frame["location"] or frame["other"],
+                    function=function,
+                    location=location,
                     line_number=number,
                     evidence_id=item.id,
                 )
