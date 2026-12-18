@@ -1,6 +1,6 @@
 [project]
 name = "corruptix"
-version = "0.3.0"
+version = "0.4.0"
 description = "Local-first memory diagnostic report analysis"
 readme = "README.md"
 authors = [{ name = "Emir T. Yilmaz" }]
@@ -13,13 +13,14 @@ dependencies = [
     "sqlalchemy>=2.0,<3",
     "jinja2>=3.1,<4",
     "httpx>=0.27,<1",
+    "psutil>=6,<9",
 ]
 
 [project.scripts]
 corruptix = "corruptix.cli.main:app"
 
 [dependency-groups]
-dev = ["pytest>=8,<10", "ruff>=0.9,<1", "mypy>=1.14,<2"]
+dev = ["pytest>=8,<10", "ruff>=0.9,<1", "mypy>=1.14,<2", "types-psutil>=6,<9"]
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]

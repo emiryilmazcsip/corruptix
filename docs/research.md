@@ -1,0 +1,25 @@
+# Research benchmark methodology
+
+`corruptix benchmark MANIFEST --config CONFIG --json` evaluates one local dataset split in one mode. A manifest pins every report with SHA-256 and a label; the experiment config pins mode, split, repetitions, and model ID. The result records the manifest hash, config, timestamp, and per-run predictions. Manifests and configs are untrusted inputs capped at 1 MiB; fixture paths cannot escape the manifest directory.
+
+The included development and held-out reports are **synthetic educational fixtures**. They verify the benchmark workflow and do not support claims about model reliability. For an academic study, establish independently labeled reports, freeze the held-out manifest before tuning, record the model's exact local identifier and quantization, and repeat runs under fixed hardware and model settings.
+
+## Modes
+
+| Mode | Classification source | AI use |
+| --- | --- | --- |
+| `deterministic` | ASan parser and classifier | None |
+| `ai-only` | Local model response, or `UNKNOWN` on fallback | Prompt gets redacted evidence without deterministic classification |
+| `hybrid` | Deterministic classifier | Model may explain, but cannot change classification |
+
+## Metrics
+
+- Accuracy, macro precision, macro recall, and macro F1 use the union of expected and predicted classes across all repetitions. Undefined per-class precision or recall is counted as zero.
+- Abstention rate counts `UNKNOWN` predictions. An AI-only fallback is an abstention.
+- Evidence reference validity is the fraction of accepted AI claim references that match extracted evidence IDs; it is null when no references were accepted. This checks references, not semantic support.
+- Unsupported claim rate remains null until human claim-support annotations exist. It is not inferred from structural validation.
+- Mean latency includes local ingestion, parsing, and any inference call. CPU seconds are process CPU time for the experiment. Maximum observed RSS is sampled before and after cases and is not a continuous peak.
+- Dedup pair accuracy compares fingerprint equality with labeled cluster equality across case pairs. It is null without at least two cluster-labeled cases.
+- Repeated-run consistency is the average per-case fraction matching its most frequent prediction. It is null for one repetition.
+
+AI-only and hybrid runs require a local Ollama model unless a provider is injected programmatically. A missing model produces fallback records; those records must not be interpreted as model performance. The bundled held-out split is public and exists to test split isolation, not to claim unbiased evaluation.

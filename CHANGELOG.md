@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Restrict AI missing-information output to structured categories and reject claims that known access location or address is missing.
+- Add reproducible local benchmark manifests and experiment configs for deterministic, AI-only, and hybrid modes.
+- Measure classification, abstention, latency, observed memory, duplicate grouping, reference validity, and repeated-run consistency from actual runs.
+- Keep semantic unsupported-claim rate null until human claim labels are available.
+
 ## 0.3.0
 
 - Add opt-in local Ollama interpretation through a replaceable provider interface.

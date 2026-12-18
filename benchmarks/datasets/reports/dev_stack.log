@@ -1,0 +1,4 @@
+==100==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x000000000030
+WRITE of size 1 at 0x000000000030 thread T0
+    #0 0x000000000011 in fill_buffer stack.c:8
+SUMMARY: AddressSanitizer: stack-buffer-overflow stack.c:8

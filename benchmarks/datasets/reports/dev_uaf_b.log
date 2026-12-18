@@ -1,0 +1,4 @@
+==6789==ERROR: AddressSanitizer: heap-use-after-free on address 0x000000000020
+READ of size 4 at 0x000000000020 thread T0
+    #0 0x000000000099 in read_value example.c:12
+SUMMARY: AddressSanitizer: heap-use-after-free example.c:12

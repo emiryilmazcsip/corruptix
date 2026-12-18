@@ -15,6 +15,7 @@ jobs:
       - run: uv run corruptix --version
       - run: uv run corruptix doctor --json
       - run: uv run corruptix analyze examples/diagnostic_reports/sample.log --json
+      - run: uv run corruptix benchmark benchmarks/datasets/manifest.json --config benchmarks/experiments/deterministic-development.json
       - run: uv run pytest
       - run: uv run ruff check .
       - run: uv run ruff format --check .

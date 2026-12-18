@@ -1,0 +1,62 @@
+{
+  "schema_version": "0.4",
+  "dataset_id": "synthetic-asan-0.4",
+  "cases": [
+    {
+      "id": "dev-uaf-a",
+      "path": "reports/dev_uaf_a.log",
+      "sha256": "18e6786a3d1d6e603a28354b8379b80546c7217852e13811ad821f2ffeba0fde",
+      "label": "heap-use-after-free",
+      "split": "development",
+      "cluster": "uaf"
+    },
+    {
+      "id": "dev-uaf-b",
+      "path": "reports/dev_uaf_b.log",
+      "sha256": "3ed1040ebe59c34960eb2dc6f8caeae174f8daaa2c496cbc372cbc368004bdee",
+      "label": "heap-use-after-free",
+      "split": "development",
+      "cluster": "uaf"
+    },
+    {
+      "id": "dev-stack",
+      "path": "reports/dev_stack.log",
+      "sha256": "ce176c79e42055d5eaa223866a2481bc39838e60d9b0e5d9ad02cd22e82dacc1",
+      "label": "stack-buffer-overflow",
+      "split": "development",
+      "cluster": "stack"
+    },
+    {
+      "id": "dev-unknown",
+      "path": "reports/dev_unknown.log",
+      "sha256": "96e701832d7c0b962b9bbac520499ed1f2b9b94a397e1b009a8deaba4dd51ced",
+      "label": "UNKNOWN",
+      "split": "development",
+      "cluster": "unknown"
+    },
+    {
+      "id": "held-heap-a",
+      "path": "reports/held_heap_a.log",
+      "sha256": "6b5fb18e2530a5585afa86757eba3f779180297ba72b413d779fd47a174670ce",
+      "label": "heap-buffer-overflow",
+      "split": "heldout",
+      "cluster": "heap"
+    },
+    {
+      "id": "held-heap-b",
+      "path": "reports/held_heap_b.log",
+      "sha256": "e4e6b6c572643c0e783494678c2a4b0d81cbb0548796635c1f1fde7b59ab69be",
+      "label": "heap-buffer-overflow",
+      "split": "heldout",
+      "cluster": "heap"
+    },
+    {
+      "id": "held-no-frame",
+      "path": "reports/held_no_frame.log",
+      "sha256": "77a7d9d0b0dd6ba8afb928c7291a68a14bd6d0471cea593946a59faa974d587c",
+      "label": "UNKNOWN",
+      "split": "heldout",
+      "cluster": "no-frame"
+    }
+  ]
+}

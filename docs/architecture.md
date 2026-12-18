@@ -1,4 +1,4 @@
-# v0.3.0 architecture
+# v0.4.0 architecture
 
 The CLI calls reusable application services. It does not read diagnostic files directly. Future API and dashboard interfaces should use the same services.
 
@@ -13,6 +13,9 @@ flowchart LR
     CLI --> AI[Optional local AI validation]
     CLI --> Storage[Optional SQLite metadata history]
     Storage --> Dedup[Fingerprint grouping]
+    CLI --> Benchmark[Research benchmark service]
+    Benchmark --> Manifest[Hashed dataset manifest]
+    Benchmark --> Core
     Core --> Models[Pydantic models]
     Ingestion --> Files[Existing local report]
 ```
@@ -77,4 +80,4 @@ flowchart LR
 
 ## Next phase
 
-Expand ASan syntax coverage with labeled educational reports, add schema migrations and stronger duplicate evaluation, then benchmark local AI against development and held-out datasets.
+Expand ASan syntax coverage, obtain independently labeled reports and human claim-support annotations, add schema migrations, and run a held-out model evaluation. The public synthetic held-out fixtures currently exercise workflow separation only.

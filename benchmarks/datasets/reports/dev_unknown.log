@@ -1,0 +1,2 @@
+==101==ERROR: AddressSanitizer: experimental-error on address 0x000000000040
+    #0 0x000000000012 in inspect unknown.c:4

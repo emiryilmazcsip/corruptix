@@ -20,9 +20,15 @@
 
 - [x] Add opt-in local Ollama inference with a replaceable provider, structured responses, evidence checks, redaction, timeout handling, and deterministic fallback.
 
+## v0.4.0 — Research benchmark foundation
+
+- [x] Add labeled synthetic development and held-out fixtures with content-hash manifests and experiment configurations.
+- [x] Add deterministic, AI-only, and hybrid benchmark modes with measured classification, abstention, resource, deduplication, and consistency metrics.
+- [ ] Add human claim-support annotations before reporting semantic unsupported-claim rate.
+
 ## Later research milestones
 
-- Establish labeled development and held-out datasets with reproducible experiment manifests and measured metrics.
+- Build a larger independently labeled held-out dataset and report measured model results.
 - Add UBSan and GDB transcript parsers, then shared-service local API and dashboard.
 - Add database migrations before evolving the SQLite schema.
 

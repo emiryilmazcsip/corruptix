@@ -20,6 +20,7 @@ from corruptix.core.config import AppConfig
 from corruptix.core.exceptions import CorruptixError
 from corruptix.core.logging import configure_logging
 from corruptix.reporting.markdown import render_markdown
+from corruptix.research.benchmark import run_benchmark
 from corruptix.storage.history import list_clusters, list_history, save_result
 
 app = typer.Typer(
@@ -206,3 +207,37 @@ def dedup(
         for item in clusters:
             table.add_row(item.fingerprint, item.classification, str(item.count))
         console.print(table)
+
+
+@app.command()
+def benchmark(
+    manifest: Annotated[Path, typer.Argument(help="Labeled dataset manifest JSON")],
+    config: Annotated[Path, typer.Option("--config", help="Experiment config JSON")],
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Measure one local diagnostic experiment from a fixed manifest."""
+    try:
+        result = run_benchmark(manifest, config)
+    except CorruptixError as error:
+        _fail(error, json_output=json_output)
+    if json_output:
+        typer.echo(result.model_dump_json())
+        return
+    table = Table(title="Benchmark result")
+    table.add_column("Metric")
+    table.add_column("Value")
+    for key in (
+        "dataset_id",
+        "accuracy",
+        "macro_precision",
+        "macro_recall",
+        "macro_f1",
+        "abstention_rate",
+        "evidence_reference_validity",
+        "unsupported_claim_rate",
+        "mean_latency_ms",
+        "dedup_pair_accuracy",
+        "repeated_run_consistency",
+    ):
+        table.add_row(key.replace("_", " "), str(getattr(result, key)))
+    console.print(table)

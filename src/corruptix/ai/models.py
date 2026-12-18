@@ -1,11 +1,15 @@
 """Strict structured AI output and validation models."""
 
-from typing import Annotated, Literal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from corruptix.models.diagnostic import ErrorClass
+
+MissingKind = Literal[
+    "allocation_site", "free_site", "access_site", "access_address", "reproducer"
+]
 
 
 class AIClaim(BaseModel):
@@ -32,18 +36,16 @@ class AIResponse(BaseModel):
     summary: str = Field(min_length=1, max_length=1000)
     summary_hypothesis: Literal[True] = True
     claims: list[AIClaim] = Field(default_factory=list, max_length=8)
-    missing_information: list[Annotated[str, Field(max_length=200)]] = Field(
-        default_factory=list, max_length=8
-    )
+    missing_information: list[MissingKind] = Field(default_factory=list, max_length=8)
 
 
 class ValidationResult(BaseModel):
     """Outcome of verifying one optional AI response."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal["0.3"] = "0.3"
+    schema_version: Literal["0.4"] = "0.4"
     status: Literal["accepted", "fallback"]
     model: str = Field(min_length=1, max_length=100)
-    prompt_version: Literal["0.3.0"] = "0.3.0"
+    prompt_version: Literal["0.4.0"] = "0.4.0"
     response: AIResponse | None = None
     issues: list[str] = Field(default_factory=list)

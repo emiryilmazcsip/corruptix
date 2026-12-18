@@ -38,7 +38,7 @@ def _response(evidence_id: str, **changes: Any) -> str:
         "classification": "heap-use-after-free",
         "summary": "The report records a heap use after free.",
         "claims": [{"text": "A read was reported.", "evidence_ids": [evidence_id]}],
-        "missing_information": ["Allocation context"],
+        "missing_information": ["allocation_site"],
     }
     data.update(changes)
     return json.dumps(data)
@@ -51,7 +51,7 @@ def test_accepts_evidence_linked_local_response() -> None:
     assert checked.status == "accepted"
     assert checked.response is not None
     assert checked.model == "local-test"
-    assert checked.prompt_version == "0.3.0"
+    assert checked.prompt_version == "0.4.0"
     assert "properties" in provider.schema
 
 
@@ -89,6 +89,30 @@ def test_provider_failure_falls_back() -> None:
     checked = interpret(
         result, FakeProvider(AIProviderError("timeout")), model="local-test"
     )
+    assert checked.status == "fallback"
+
+
+def test_known_access_details_cannot_be_called_missing() -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    response = _response(
+        str(result.report.evidence[1].id),
+        missing_information=["access_site", "access_address"],
+    )
+    checked = interpret(result, FakeProvider(response), model="local-test")
+    assert checked.status == "fallback"
+    assert len(checked.issues) == 2
+
+
+def test_sample_rejects_previous_free_text_missing_claims() -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    response = _response(
+        str(result.report.evidence[1].id),
+        missing_information=[
+            "The exact line number and file where the read operation occurs.",
+            "The value of the address being accessed.",
+        ],
+    )
+    checked = interpret(result, FakeProvider(response), model="local-test")
     assert checked.status == "fallback"
 
 

@@ -1,0 +1,4 @@
+==202==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x000000000060
+READ of size 1 at 0x000000000060 thread T0
+    #0 0x000000000014 in parse_line parser.c:19
+SUMMARY: AddressSanitizer: heap-buffer-overflow parser.c:19

@@ -1,0 +1,3 @@
+benchmarks/datasets/reports/*.log text eol=lf
+benchmarks/datasets/manifest.json text eol=lf
+benchmarks/experiments/*.json text eol=lf
