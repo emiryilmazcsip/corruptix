@@ -59,6 +59,7 @@ def test_deterministic_benchmark_and_cli() -> None:
     result = run_benchmark(MANIFEST, DETERMINISTIC)
     assert len(result.runs) == 8
     assert result.config.mode == "deterministic"
+    assert result.prompt_version is None
     assert result.accuracy == 1.0  # These four labeled educational fixtures.
     assert result.dedup_pair_accuracy == 1.0
     assert result.repeated_run_consistency == 1.0
@@ -76,6 +77,7 @@ def test_ai_only_prompt_excludes_deterministic_class(tmp_path: Path) -> None:
     provider = FakeAI()
     result = run_benchmark(MANIFEST, _config(tmp_path, "ai-only"), provider=provider)
     assert result.config.mode == "ai-only"
+    assert result.prompt_version == "0.4.2"
     assert all("classification" not in prompt for prompt in provider.prompts)
     assert all(run.ai_status == "accepted" for run in result.runs)
     assert result.evidence_reference_validity == 1.0

@@ -2,6 +2,8 @@
 
 `corruptix benchmark MANIFEST --config CONFIG --json` evaluates one local dataset split in one mode. A manifest pins every report with SHA-256 and a label; the experiment config pins mode, split, repetitions, and model ID. The result records the manifest hash, config, timestamp, and per-run predictions. Manifests and configs are untrusted inputs capped at 1 MiB; fixture paths cannot escape the manifest directory.
 
+AI-mode results also record `prompt_version`. Prompt changes should be compared on the development split before any held-out evaluation. Version 0.4.2 clarifies that an explicit supported ASan ERROR category is enough to select that diagnostic label; this prompt revision was motivated by development results where every prediction was `UNKNOWN`.
+
 The included development and held-out reports are **synthetic educational fixtures**. They verify the benchmark workflow and do not support claims about model reliability. For an academic study, establish independently labeled reports, freeze the held-out manifest before tuning, record the model's exact local identifier and quantization, and repeat runs under fixed hardware and model settings.
 
 ## Modes

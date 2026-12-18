@@ -11,7 +11,7 @@ from typing import Literal
 import psutil
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from corruptix.ai.interpret import interpret
+from corruptix.ai.interpret import PROMPT_VERSION, interpret
 from corruptix.ai.provider import AIProvider, OllamaProvider
 from corruptix.core.analysis import analyze_report
 from corruptix.core.config import AppConfig
@@ -90,6 +90,7 @@ class BenchmarkResult(BaseModel):
     dataset_id: str
     manifest_sha256: str
     config: ExperimentConfig
+    prompt_version: str | None
     timestamp_utc: datetime
     runs: list[CaseRun]
     accuracy: float
@@ -256,6 +257,7 @@ def run_benchmark(
         dataset_id=manifest.dataset_id,
         manifest_sha256=hashlib.sha256(raw).hexdigest(),
         config=config,
+        prompt_version=PROMPT_VERSION if config.mode != "deterministic" else None,
         timestamp_utc=datetime.now(UTC),
         runs=runs,
         accuracy=accuracy,

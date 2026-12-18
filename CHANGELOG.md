@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+
+- Clarify AI-only classification instructions for explicit ASan ERROR categories using development results.
+- Record the prompt version in benchmark results so experiments can be compared accurately.
+
 ## 0.4.1
 
 - Restrict AI missing-information schema choices using facts already present in the report.

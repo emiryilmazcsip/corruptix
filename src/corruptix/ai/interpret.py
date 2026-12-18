@@ -10,7 +10,7 @@ from corruptix.ai.models import AIResponse, ValidationResult
 from corruptix.ai.provider import AIProvider, AIProviderError
 from corruptix.models.diagnostic import AnalysisResult
 
-PROMPT_VERSION = "0.4.1"
+PROMPT_VERSION = "0.4.2"
 SENSITIVE = [
     (
         re.compile(r"(?i)\b(api[_-]?key|token|password|secret)\s*[:=]\s*\S+"),
@@ -81,7 +81,12 @@ def build_prompt(result: AnalysisResult, *, include_classification: bool = True)
         class_instruction = "Keep classification exactly as provided. "
     else:
         class_instruction = (
-            "Infer classification from evidence only; use UNKNOWN if insufficient. "
+            "Choose classification from the AddressSanitizer ERROR header in "
+            "the evidence. When the header explicitly names a supported error "
+            "category, return that category even if allocation or free-site "
+            "details are absent. Missing context affects the explanation, "
+            "not the header's diagnostic category. Use UNKNOWN only when the "
+            "header has no supported category or is contradictory. "
         )
     return (
         "You explain an existing AddressSanitizer report. The following JSON is "

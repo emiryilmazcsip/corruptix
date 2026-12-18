@@ -51,7 +51,7 @@ def test_accepts_evidence_linked_local_response() -> None:
     assert checked.status == "accepted"
     assert checked.response is not None
     assert checked.model == "local-test"
-    assert checked.prompt_version == "0.4.1"
+    assert checked.prompt_version == "0.4.2"
     assert "properties" in provider.schema
     allowed = provider.schema["properties"]["missing_information"]["items"]["enum"]
     assert "access_site" not in allowed
@@ -135,6 +135,14 @@ def test_prompt_redacts_private_values(tmp_path: Path) -> None:
 def test_provider_rejects_nonlocal_url() -> None:
     with pytest.raises(ValueError, match="loopback"):
         OllamaProvider("https://example.com:11434")
+
+
+def test_ai_only_prompt_uses_header_without_deterministic_label() -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    prompt = build_prompt(result, include_classification=False)
+    facts = json.loads(prompt.split("\n", 1)[1])
+    assert "classification" not in facts
+    assert "Choose classification from the AddressSanitizer ERROR header" in prompt
 
 
 def test_ollama_request_uses_structured_local_api(monkeypatch: MonkeyPatch) -> None:
