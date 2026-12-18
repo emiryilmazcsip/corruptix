@@ -1,4 +1,4 @@
-# v0.1.0 architecture
+# v0.2.0 architecture
 
 The CLI calls reusable application services. It does not read diagnostic files directly. Future API and dashboard interfaces should use the same services.
 
@@ -7,6 +7,11 @@ flowchart LR
     CLI[Typer CLI] --> Core[Core analysis service]
     Core --> Ingestion[Bounded text ingestion]
     Core --> Detection[Format detection]
+    Core --> Parser[ASan parser]
+    Core --> Classifier[Deterministic classification]
+    CLI --> Reporting[JSON and Markdown reporting]
+    CLI --> Storage[Optional SQLite metadata history]
+    Storage --> Dedup[Fingerprint grouping]
     Core --> Models[Pydantic models]
     Ingestion --> Files[Existing local report]
 ```
@@ -32,6 +37,12 @@ classDiagram
       excerpt: str
     }
     Artifact "1" --> "0..*" EvidenceItem : source
+    AnalysisResult --> Artifact
+    AnalysisResult --> DiagnosticReport
+    AnalysisResult --> Finding
+    DiagnosticReport --> EvidenceItem
+    DiagnosticReport --> StackFrame
+    CrashCluster --> AnalysisResult : fingerprint
 ```
 
 ```mermaid
@@ -41,10 +52,13 @@ flowchart TD
     Size --> Decode[Decode UTF-8]
     Decode --> Detect[Detect ASan header]
     Detect --> Hash[Compute SHA-256]
-    Hash --> Output[Artifact metadata]
+    Hash --> Parse[Parse category, access and frames]
+    Parse --> Evidence[Assign source-line evidence IDs]
+    Evidence --> Classify[Classify or UNKNOWN]
+    Classify --> Output[Analysis result]
 ```
 
-No evidence observations are extracted in v0.1.0; `EvidenceItem` defines the provenance contract for the next phase. Format detection is deliberately narrow and is not a full parser. A header alone does not establish root cause, security impact, or exploitability.
+The parser reads the first ASan error in a file, records exact source lines for extracted observations, and caps stack extraction at 64 frames. Recognized categories require a stack frame for classification. The fingerprint uses category and up to three normalized frames, falling back to the file hash without frames. Grouping is heuristic. SQLite stores only metadata when `--save` is used; raw diagnostic text is not persisted. Schema migrations are not implemented yet.
 
 ## Planned AI verification boundary
 
@@ -61,4 +75,4 @@ This AI flow is a future design, not implemented behavior. It will never overrid
 
 ## Next phase
 
-Build a source-line-preserving ASan parser, classification with `UNKNOWN`, versioned result models, and JSON/Markdown reporting. Add tests against educational synthetic reports before introducing optional local AI.
+Expand ASan syntax coverage with labeled educational reports, add schema migrations and stronger duplicate evaluation, then introduce optional local AI behind evidence validation.

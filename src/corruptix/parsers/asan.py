@@ -1,0 +1,84 @@
+"""Source-line-preserving parser for common ASan text reports."""
+
+import re
+from typing import Literal, cast
+from uuid import UUID
+
+from corruptix.models.diagnostic import DiagnosticReport, StackFrame
+from corruptix.models.evidence import EvidenceItem
+
+HEADER = re.compile(r"^==\d+==ERROR: AddressSanitizer: (?P<category>[\w-]+)\b")
+ACCESS = re.compile(r"^(?P<kind>READ|WRITE) of size (?P<size>\d+)\b")
+FRAME = re.compile(
+    r"^\s*#(?P<index>\d+)\s+(?P<address>0x[0-9a-fA-F]+)"
+    r"(?:\s+in\s+(?P<function>\S+)(?:\s+(?P<location>.+))?|\s+(?P<other>.+))?"
+)
+
+
+def parse_asan(text: str, artifact_id: UUID) -> DiagnosticReport:
+    """Extract a header, access line, and frames with line provenance."""
+    category = ""
+    access_kind = None
+    access_size = None
+    frames: list[StackFrame] = []
+    evidence: list[EvidenceItem] = []
+    for number, line in enumerate(text.splitlines(), 1):
+        header = HEADER.match(line)
+        if not category:
+            if header:
+                category = header["category"]
+                evidence.append(
+                    EvidenceItem(
+                        artifact_id=artifact_id,
+                        start_line=number,
+                        end_line=number,
+                        observation="ASan error category",
+                        excerpt=line,
+                    )
+                )
+                continue
+        elif header:
+            break  # One artifact can contain multiple reports; analyze the first.
+        if not category:
+            continue
+        access = ACCESS.match(line)
+        if access and access_kind is None:
+            access_kind = cast(Literal["READ", "WRITE"], access["kind"])
+            access_size = int(access["size"])
+            evidence.append(
+                EvidenceItem(
+                    artifact_id=artifact_id,
+                    start_line=number,
+                    end_line=number,
+                    observation="Memory access",
+                    excerpt=line,
+                )
+            )
+        frame = FRAME.match(line)
+        if frame and len(frames) < 64:
+            item = EvidenceItem(
+                artifact_id=artifact_id,
+                start_line=number,
+                end_line=number,
+                observation="Stack frame",
+                excerpt=line,
+            )
+            evidence.append(item)
+            frames.append(
+                StackFrame(
+                    index=int(frame["index"]),
+                    address=frame["address"],
+                    function=frame["function"],
+                    location=frame["location"] or frame["other"],
+                    line_number=number,
+                    evidence_id=item.id,
+                )
+            )
+    return DiagnosticReport(
+        artifact_id=artifact_id,
+        raw_category=category,
+        access_kind=access_kind,
+        access_size=access_size,
+        stack_frames=frames,
+        evidence=evidence,
+    )

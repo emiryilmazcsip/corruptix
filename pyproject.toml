@@ -1,6 +1,6 @@
 [project]
 name = "corruptix"
-version = "0.1.1"
+version = "0.2.0"
 description = "Local-first memory diagnostic report analysis"
 readme = "README.md"
 authors = [{ name = "Emir T. Yilmaz" }]
@@ -10,6 +10,8 @@ dependencies = [
     "typer>=0.15,<1",
     "rich>=13,<15",
     "platformdirs>=4,<6",
+    "sqlalchemy>=2.0,<3",
+    "jinja2>=3.1,<4",
 ]
 
 [project.scripts]

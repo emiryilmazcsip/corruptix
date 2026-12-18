@@ -12,14 +12,15 @@
 
 ## v0.2.0 — Deterministic diagnostic analysis
 
-- Add a real AddressSanitizer parser with source provenance, diagnostic categories, and `UNKNOWN` when evidence is insufficient.
-- Add Finding, DiagnosticReport, and AnalysisResult models and JSON/Markdown reports.
-- Add local SQLite persistence and duplicate grouping from normalized evidence.
+- [x] Add an AddressSanitizer parser with source provenance, diagnostic categories, and `UNKNOWN` when evidence is insufficient.
+- [x] Add StackFrame, Finding, DiagnosticReport, AnalysisResult, and CrashCluster models and JSON/Markdown reports.
+- [x] Add opt-in local SQLite metadata persistence and heuristic duplicate grouping.
 
 ## Later research milestones
 
 - Add optional local Ollama inference with structured responses, evidence checks, redaction, and deterministic fallback.
 - Establish labeled development and held-out datasets with reproducible experiment manifests and measured metrics.
 - Add UBSan and GDB transcript parsers, then shared-service local API and dashboard.
+- Add database migrations before evolving the SQLite schema.
 
 Features and research metrics will be documented only after implementation and measurement.

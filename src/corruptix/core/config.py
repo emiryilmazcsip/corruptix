@@ -31,4 +31,10 @@ class AppConfig:
             raise ConfigurationError(
                 "CORRUPTIX_MAX_ARTIFACT_BYTES must be between 1 and 104857600"
             )
-        return cls(max_artifact_bytes=limit)
+        return cls(
+            max_artifact_bytes=limit,
+            data_dir=os.getenv(
+                "CORRUPTIX_DATA_DIR",
+                str(user_data_path("corruptix", ensure_exists=False)),
+            ),
+        )
