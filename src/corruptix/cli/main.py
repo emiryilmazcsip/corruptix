@@ -1,6 +1,7 @@
 """Corruptix command-line interface."""
 
 import json
+import os
 import platform
 import shutil
 from pathlib import Path
@@ -11,6 +12,9 @@ from rich.console import Console
 from rich.table import Table
 
 from corruptix import __version__
+from corruptix.ai.interpret import interpret
+from corruptix.ai.models import ValidationResult
+from corruptix.ai.provider import OllamaProvider
 from corruptix.core.analysis import analyze_report
 from corruptix.core.config import AppConfig
 from corruptix.core.exceptions import CorruptixError
@@ -94,6 +98,12 @@ def analyze(
     save: Annotated[
         bool, typer.Option("--save", help="Save metadata in local history")
     ] = False,
+    ai: Annotated[
+        bool, typer.Option("--ai", help="Request optional local Ollama interpretation")
+    ] = False,
+    model: Annotated[
+        str, typer.Option("--model", help="Local Ollama model identifier")
+    ] = "qwen2.5-coder:7b",
 ) -> None:
     """Parse and classify an existing AddressSanitizer report."""
     if json_output and markdown:
@@ -105,6 +115,22 @@ def analyze(
             save_result(result, config.data_dir)
     except CorruptixError as error:
         _fail(error, json_output=json_output)
+    ai_result: ValidationResult | None = None
+    if ai:
+        if not 1 <= len(model) <= 100:
+            _fail(
+                CorruptixError("Model identifier must be 1–100 characters"),
+                json_output=json_output,
+            )
+        try:
+            provider = OllamaProvider(
+                os.getenv("CORRUPTIX_OLLAMA_URL", "http://127.0.0.1:11434")
+            )
+            ai_result = interpret(result, provider, model=model)
+        except ValueError:
+            ai_result = ValidationResult(
+                status="fallback", model=model, issues=["Invalid local Ollama URL"]
+            )
     data = result.artifact.model_dump(mode="json")
     data.update(
         {
@@ -113,11 +139,13 @@ def analyze(
             "fingerprint": result.fingerprint,
         }
     )
+    if ai_result is not None:
+        data["ai"] = ai_result.model_dump(mode="json")
     if json_output:
         typer.echo(json.dumps(data, sort_keys=True))
         return
     if markdown:
-        typer.echo(render_markdown(result))
+        typer.echo(render_markdown(result, ai_result))
         return
     table = Table(title="Artifact analysis")
     table.add_column("Field")
@@ -126,6 +154,12 @@ def analyze(
         table.add_row(key.replace("_", " "), str(data[key]))
     table.add_row("classification", result.finding.classification)
     table.add_row("stack frames", str(len(result.report.stack_frames)))
+    if ai_result is not None:
+        table.add_row("AI status", ai_result.status)
+        if ai_result.response is not None:
+            table.add_row("AI hypothesis (unverified)", ai_result.response.summary)
+        elif ai_result.issues:
+            table.add_row("AI note", "; ".join(ai_result.issues))
     console.print(table)
 
 

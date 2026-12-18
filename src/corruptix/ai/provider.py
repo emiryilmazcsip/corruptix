@@ -1,0 +1,73 @@
+"""Replaceable local inference provider and Ollama implementation."""
+
+import json
+from typing import Any, Protocol
+from urllib.parse import urlsplit
+
+import httpx
+
+
+class AIProviderError(Exception):
+    """Local model inference failed safely."""
+
+
+class AIProvider(Protocol):
+    """Backend contract used by the interpretation workflow."""
+
+    def generate(self, *, model: str, prompt: str, schema: dict[str, Any]) -> str:
+        """Return one JSON response string."""
+        ...
+
+
+class OllamaProvider:
+    """Call only a loopback Ollama HTTP endpoint without tools or file access."""
+
+    def __init__(self, base_url: str = "http://127.0.0.1:11434", timeout: float = 30):
+        parts = urlsplit(base_url)
+        if (
+            parts.scheme != "http"
+            or parts.hostname not in {"localhost", "127.0.0.1", "::1"}
+            or parts.username
+            or parts.password
+            or parts.path not in {"", "/"}
+            or parts.query
+            or parts.fragment
+            or parts.port is None
+        ):
+            raise ValueError("Ollama URL must be an HTTP loopback host with a port")
+        self.base_url = base_url.rstrip("/")
+        self.timeout = timeout
+
+    def generate(self, *, model: str, prompt: str, schema: dict[str, Any]) -> str:
+        """Request structured, bounded, nonstreaming local inference."""
+        payload = {
+            "model": model,
+            "prompt": prompt,
+            "format": schema,
+            "stream": False,
+            "options": {"temperature": 0, "num_predict": 512},
+        }
+        try:
+            with httpx.Client(timeout=self.timeout, trust_env=False) as client:
+                with client.stream(
+                    "POST", f"{self.base_url}/api/generate", json=payload
+                ) as response:
+                    response.raise_for_status()
+                    chunks: list[bytes] = []
+                    total = 0
+                    for chunk in response.iter_bytes():
+                        total += len(chunk)
+                        if total > 128 * 1024:
+                            raise AIProviderError("Ollama response exceeds size limit")
+                        chunks.append(chunk)
+            envelope = json.loads(b"".join(chunks))
+            if not isinstance(envelope, dict):
+                raise AIProviderError("Ollama returned an invalid envelope")
+            content = envelope.get("response")
+            if not isinstance(content, str) or len(content) > 64 * 1024:
+                raise AIProviderError("Ollama returned an invalid response")
+            return content
+        except (httpx.HTTPError, ValueError, UnicodeError) as exc:
+            raise AIProviderError(
+                "Local Ollama inference is unavailable or invalid"
+            ) from exc

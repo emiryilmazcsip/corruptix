@@ -16,7 +16,7 @@ def test_help_and_version() -> None:
     assert runner.invoke(app, ["--help"]).exit_code == 0
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "0.2.0" in result.stdout
+    assert "0.3.0" in result.stdout
 
 
 def test_doctor_without_ollama(monkeypatch: MonkeyPatch) -> None:
@@ -73,3 +73,38 @@ def test_rejected_artifacts_have_predictable_exit_codes(
     )
     assert result.exit_code == 2
     assert "exceeds" in json.loads(result.stdout)["error"]
+
+
+def test_ai_bad_endpoint_keeps_deterministic_result(monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setenv("CORRUPTIX_OLLAMA_URL", "https://example.com:11434")
+    result = runner.invoke(app, ["analyze", str(SAMPLE), "--ai", "--json"])
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)
+    assert data["finding"]["classification"] == "heap-use-after-free"
+    assert data["ai"]["status"] == "fallback"
+
+
+def test_ai_cli_accepts_checked_local_response(monkeypatch: MonkeyPatch) -> None:
+    class StubProvider:
+        def generate(self, *, model: str, prompt: str, schema: object) -> str:
+            facts = json.loads(prompt.split("\n", 1)[1])
+            return json.dumps(
+                {
+                    "classification": facts["classification"],
+                    "summary": "The report includes a read.",
+                    "claims": [
+                        {
+                            "text": "A read was reported.",
+                            "evidence_ids": [facts["evidence"][1]["id"]],
+                        }
+                    ],
+                    "missing_information": [],
+                }
+            )
+
+    monkeypatch.setattr("corruptix.cli.main.OllamaProvider", lambda _: StubProvider())
+    response = runner.invoke(app, ["analyze", str(SAMPLE), "--ai", "--json"])
+    assert response.exit_code == 0
+    data = json.loads(response.stdout)
+    assert data["ai"]["status"] == "accepted"
+    assert data["ai"]["response"]["summary_hypothesis"] is True

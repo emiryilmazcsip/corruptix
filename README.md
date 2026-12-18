@@ -2,7 +2,7 @@
 
 **From crash to cause.**
 
-Corruptix is an open-source, local-first framework for analyzing existing memory diagnostic reports. v0.2.0 parses common AddressSanitizer reports, links observations to source lines, classifies recognized error categories, and groups repeated saved analyses. AI inference is not implemented yet.
+Corruptix is an open-source, local-first framework for analyzing existing memory diagnostic reports. v0.3.0 parses common AddressSanitizer reports, links observations to source lines, classifies recognized error categories, groups repeated saved analyses, and offers optional local Ollama interpretation.
 
 Author: Emir T. Yilmaz.
 
@@ -29,6 +29,7 @@ uv run corruptix analyze examples/diagnostic_reports/sample.log --markdown
 uv run corruptix analyze examples/diagnostic_reports/sample.log --save
 uv run corruptix history --json
 uv run corruptix dedup --json
+uv run corruptix analyze examples/diagnostic_reports/sample.log --ai --json
 ```
 
 ## Install and use in Windows PowerShell
@@ -46,6 +47,7 @@ uv run corruptix analyze .\examples\diagnostic_reports\sample.log --markdown
 uv run corruptix analyze .\examples\diagnostic_reports\sample.log --save
 uv run corruptix history --json
 uv run corruptix dedup --json
+uv run corruptix analyze .\examples\diagnostic_reports\sample.log --ai --json
 ```
 
 `CORRUPTIX_MAX_ARTIFACT_BYTES` sets the input limit in bytes (default: 1048576; maximum: 104857600). Original files are read only and never modified. The current input must be a regular UTF-8 text file. Symbolic links and Windows junctions in the input path are rejected.
@@ -53,6 +55,8 @@ uv run corruptix dedup --json
 Analysis is deterministic. A recognized ASan category needs at least one stack frame for classification; otherwise the result is `UNKNOWN`. The parser reads the first ASan error in a file and records line-numbered evidence. `--json` includes the artifact, parsed report, finding, evidence, and fingerprint. `--markdown` renders an escaped technical report. Neither mode sends data to a service.
 
 `--save` stores only metadata (artifact ID, hash, filename, classification, and fingerprint) in a local SQLite database. Raw report text and excerpts are not stored. `history` lists saved analyses; `dedup` shows fingerprints observed at least twice. Set `CORRUPTIX_DATA_DIR` to choose the data directory. Deduplication is a heuristic based on category and the first three normalized stack frames; it is not proof that two crashes share a root cause.
+
+AI is disabled unless `--ai` is passed. Install and provision Ollama separately, then select a local model with `--model` (default: `qwen2.5-coder:7b`). `CORRUPTIX_OLLAMA_URL` can point to a loopback HTTP Ollama port (default: `http://127.0.0.1:11434`); nonlocal URLs are rejected. Corruptix sends a bounded, redacted subset of extracted evidence to local Ollama. Redaction is best effort. Model output is labeled unverified and cannot change deterministic findings. Missing Ollama, timeouts, malformed JSON, invalid evidence IDs, or contradictory classifications produce an `ai.status` of `fallback` while the deterministic report succeeds. The `doctor` Ollama check detects the executable on PATH, not model or server readiness.
 
 Exit codes: `0` success, `2` invalid input or configuration, `3` unsupported format, `4` malformed AddressSanitizer header. `--json` produces a JSON result or error object.
 

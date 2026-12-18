@@ -1,0 +1,134 @@
+"""Optional AI validation and local-only provider tests."""
+
+import json
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+import httpx
+import pytest
+from pytest import MonkeyPatch
+
+from corruptix.ai.interpret import build_prompt, interpret
+from corruptix.ai.provider import AIProviderError, OllamaProvider
+from corruptix.core.analysis import analyze_report
+from corruptix.core.config import AppConfig
+
+SAMPLE = Path(__file__).parents[2] / "examples/diagnostic_reports/sample.log"
+
+
+class FakeProvider:
+    """Capture inference arguments and return controlled model text."""
+
+    def __init__(self, answer: str | Exception):
+        self.answer = answer
+        self.prompt = ""
+        self.schema: dict[str, Any] = {}
+
+    def generate(self, *, model: str, prompt: str, schema: dict[str, Any]) -> str:
+        self.prompt = prompt
+        self.schema = schema
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+def _response(evidence_id: str, **changes: Any) -> str:
+    data = {
+        "classification": "heap-use-after-free",
+        "summary": "The report records a heap use after free.",
+        "claims": [{"text": "A read was reported.", "evidence_ids": [evidence_id]}],
+        "missing_information": ["Allocation context"],
+    }
+    data.update(changes)
+    return json.dumps(data)
+
+
+def test_accepts_evidence_linked_local_response() -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    provider = FakeProvider(_response(str(result.report.evidence[1].id)))
+    checked = interpret(result, provider, model="local-test")
+    assert checked.status == "accepted"
+    assert checked.response is not None
+    assert checked.model == "local-test"
+    assert checked.prompt_version == "0.3.0"
+    assert "properties" in provider.schema
+
+
+def test_accepted_text_is_redacted() -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    answer = _response(
+        str(result.report.evidence[1].id),
+        summary="Report for person@example.com includes a read.",
+    )
+    checked = interpret(result, FakeProvider(answer), model="local-test")
+    assert checked.status == "accepted"
+    assert checked.response is not None
+    assert "person@example.com" not in checked.response.summary
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        lambda: _response(str(uuid4())),
+        lambda: _response(str(uuid4()), classification="stack-buffer-overflow"),
+        lambda: _response(str(uuid4()), summary="This is exploitable."),
+        lambda: "not JSON",
+    ],
+)
+def test_invalid_response_falls_back(answer: Any) -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    checked = interpret(result, FakeProvider(answer()), model="local-test")
+    assert checked.status == "fallback"
+    assert checked.response is None
+    assert checked.issues
+
+
+def test_provider_failure_falls_back() -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    checked = interpret(
+        result, FakeProvider(AIProviderError("timeout")), model="local-test"
+    )
+    assert checked.status == "fallback"
+
+
+def test_prompt_redacts_private_values(tmp_path: Path) -> None:
+    path = tmp_path / "private.log"
+    path.write_text(
+        "==1==ERROR: AddressSanitizer: heap-use-after-free "
+        "person@example.com token=secret123 192.168.1.2\n"
+        "    #0 0x12345678 in read C:\\Users\\alice\\main.cpp:3\n",
+        encoding="utf-8",
+    )
+    prompt = build_prompt(analyze_report(path, AppConfig()))
+    for private in ("person@example.com", "secret123", "192.168.1.2", "alice"):
+        assert private not in prompt
+
+
+def test_provider_rejects_nonlocal_url() -> None:
+    with pytest.raises(ValueError, match="loopback"):
+        OllamaProvider("https://example.com:11434")
+
+
+def test_ollama_request_uses_structured_local_api(monkeypatch: MonkeyPatch) -> None:
+    original_client = httpx.Client
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == "http://127.0.0.1:11434/api/generate"
+        body = json.loads(request.content)
+        assert body["stream"] is False
+        assert body["model"] == "local-test"
+        assert body["format"] == {"type": "object"}
+        assert "tools" not in body
+        return httpx.Response(200, json={"response": "{}"})
+
+    def client_factory(**kwargs: Any) -> httpx.Client:
+        assert kwargs["trust_env"] is False
+        return original_client(transport=httpx.MockTransport(handle), **kwargs)
+
+    monkeypatch.setattr("corruptix.ai.provider.httpx.Client", client_factory)
+    provider = OllamaProvider()
+    answer = provider.generate(
+        model="local-test", prompt="evidence", schema={"type": "object"}
+    )
+    assert answer == "{}"

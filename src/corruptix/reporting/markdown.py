@@ -5,6 +5,7 @@ import re
 
 from jinja2 import Environment
 
+from corruptix.ai.models import ValidationResult
 from corruptix.models.diagnostic import AnalysisResult
 
 TEMPLATE = """# Corruptix analysis
@@ -37,12 +38,12 @@ def _escape_markdown(value: object) -> str:
     return re.sub(r"([\\`*_{}\[\]()#+.!|>~-])", r"\\\1", text)
 
 
-def render_markdown(result: AnalysisResult) -> str:
+def render_markdown(result: AnalysisResult, ai: ValidationResult | None = None) -> str:
     """Render verified fields and source evidence without Markdown injection."""
     environment = Environment(autoescape=False)
     environment.filters["md"] = _escape_markdown
     template = environment.from_string(TEMPLATE)
-    return template.render(
+    rendered = template.render(
         filename=result.artifact.filename,
         sha256=result.artifact.sha256,
         classification=result.finding.classification,
@@ -50,3 +51,16 @@ def render_markdown(result: AnalysisResult) -> str:
         evidence=result.report.evidence,
         frames=result.report.stack_frames,
     )
+    if ai is not None:
+        rendered += "\n## Optional AI interpretation (unverified)\n\n"
+        if ai.response is not None:
+            rendered += "Hypothesis: " + _escape_markdown(ai.response.summary) + "\n"
+            for claim in ai.response.claims:
+                references = ", ".join(str(item) for item in claim.evidence_ids)
+                label = "hypothesis" if claim.hypothesis else "AI claim"
+                if references:
+                    label += f"; evidence IDs: {references}"
+                rendered += f"\n- {_escape_markdown(claim.text)} ({label})\n"
+        else:
+            rendered += "Local AI was unavailable or did not pass validation.\n"
+    return rendered

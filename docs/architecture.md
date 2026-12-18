@@ -1,4 +1,4 @@
-# v0.2.0 architecture
+# v0.3.0 architecture
 
 The CLI calls reusable application services. It does not read diagnostic files directly. Future API and dashboard interfaces should use the same services.
 
@@ -10,6 +10,7 @@ flowchart LR
     Core --> Parser[ASan parser]
     Core --> Classifier[Deterministic classification]
     CLI --> Reporting[JSON and Markdown reporting]
+    CLI --> AI[Optional local AI validation]
     CLI --> Storage[Optional SQLite metadata history]
     Storage --> Dedup[Fingerprint grouping]
     Core --> Models[Pydantic models]
@@ -60,19 +61,20 @@ flowchart TD
 
 The parser reads the first ASan error in a file, records exact source lines for extracted observations, and caps stack extraction at 64 frames. Recognized categories require a stack frame for classification. The fingerprint uses category and up to three normalized frames, falling back to the file hash without frames. Grouping is heuristic. SQLite stores only metadata when `--save` is used; raw diagnostic text is not persisted. Schema migrations are not implemented yet.
 
-## Planned AI verification boundary
+## Optional AI verification boundary
 
 ```mermaid
 flowchart LR
-    Evidence[Verified extracted evidence] --> Prompt[Redacted structured prompt]
+    Evidence[Verified extracted evidence] --> Prompt[Bounded redacted prompt]
     Prompt --> Local[Optional local model]
     Local --> Schema[JSON Schema and Pydantic validation]
     Schema --> References[Evidence and contradiction checks]
-    References --> Report[Claims labeled as supported or hypothesis]
+    References --> Report[Claims labeled unverified]
+    References --> Fallback[Deterministic fallback on failure]
 ```
 
-This AI flow is a future design, not implemented behavior. It will never override extracted facts.
+`--ai` enables this flow. The provider interface currently has a local Ollama implementation using loopback HTTP, bounded requests, and a 30-second timeout. The prompt contains at most 20 shortened evidence excerpts and applies best-effort redaction for common private values. Model output is schema checked, evidence references must exist, and the structured classification must match the deterministic result. Validation does not prove free-text truth. The deterministic result remains authoritative and unchanged on all AI failures.
 
 ## Next phase
 
-Expand ASan syntax coverage with labeled educational reports, add schema migrations and stronger duplicate evaluation, then introduce optional local AI behind evidence validation.
+Expand ASan syntax coverage with labeled educational reports, add schema migrations and stronger duplicate evaluation, then benchmark local AI against development and held-out datasets.
