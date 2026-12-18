@@ -9,6 +9,9 @@ from corruptix.models.evidence import EvidenceItem
 
 HEADER = re.compile(r"^==\d+==ERROR: AddressSanitizer: (?P<category>[\w-]+)\b")
 ACCESS = re.compile(r"^(?P<kind>READ|WRITE) of size (?P<size>\d+)\b")
+SITE_SECTION = re.compile(
+    r"^(?P<kind>freed by|previously allocated by|allocated by)\b.*\bhere:$"
+)
 FRAME = re.compile(
     r"^\s*#(?P<index>\d+)\s+(?P<address>0x[0-9a-fA-F]+)"
     r"(?:\s+(?P<details>.+))?$"
@@ -68,6 +71,20 @@ def parse_asan(text: str, artifact_id: UUID) -> DiagnosticReport:
                     start_line=number,
                     end_line=number,
                     observation="Memory access",
+                    excerpt=line,
+                )
+            )
+        section = SITE_SECTION.match(line)
+        if section:
+            observation = (
+                "Free stack" if section["kind"] == "freed by" else "Allocation stack"
+            )
+            evidence.append(
+                EvidenceItem(
+                    artifact_id=artifact_id,
+                    start_line=number,
+                    end_line=number,
+                    observation=observation,
                     excerpt=line,
                 )
             )

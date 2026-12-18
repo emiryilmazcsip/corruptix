@@ -51,7 +51,7 @@ def test_accepts_evidence_linked_local_response() -> None:
     assert checked.status == "accepted"
     assert checked.response is not None
     assert checked.model == "local-test"
-    assert checked.prompt_version == "0.4.2"
+    assert checked.prompt_version == "0.4.3"
     assert "properties" in provider.schema
     allowed = provider.schema["properties"]["missing_information"]["items"]["enum"]
     assert "access_site" not in allowed
@@ -95,6 +95,14 @@ def test_provider_failure_falls_back() -> None:
     assert checked.status == "fallback"
 
 
+def test_response_without_evidence_linked_claim_falls_back() -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    response = _response(str(result.report.evidence[0].id), claims=[])
+    checked = interpret(result, FakeProvider(response), model="local-test")
+    assert checked.status == "fallback"
+    assert "AI provided no evidence-linked claim" in checked.issues
+
+
 def test_known_access_details_cannot_be_called_missing() -> None:
     result = analyze_report(SAMPLE, AppConfig())
     response = _response(
@@ -104,6 +112,75 @@ def test_known_access_details_cannot_be_called_missing() -> None:
     checked = interpret(result, FakeProvider(response), model="local-test")
     assert checked.status == "fallback"
     assert len(checked.issues) == 2
+
+
+def test_reported_allocation_and_free_sites_cannot_be_called_missing(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "uaf.log"
+    path.write_text(
+        "==1==ERROR: AddressSanitizer: heap-use-after-free on address 0x12345678\n"
+        "READ of size 1 at 0x12345678 thread T0\n"
+        + "".join(
+            f"    #{index} 0x1234 in read source.cpp:{index + 1}\n"
+            for index in range(25)
+        )
+        + "freed by thread T0 here:\n"
+        "    #0 0x1235 in release memory.cpp:40\n"
+        "previously allocated by thread T0 here:\n"
+        "    #0 0x1236 in allocate memory.cpp:20\n",
+        encoding="utf-8",
+    )
+    result = analyze_report(path, AppConfig())
+    facts = json.loads(build_prompt(result).split("\n", 1)[1])
+    assert facts["allocation_site_present"] is True
+    assert facts["free_site_present"] is True
+    assert len(facts["evidence"]) <= 20
+    assert any("freed by thread" in item["text"] for item in facts["evidence"])
+    assert any("previously allocated by" in item["text"] for item in facts["evidence"])
+    assert any("release memory.cpp:40" in item["text"] for item in facts["evidence"])
+    assert any("allocate memory.cpp:20" in item["text"] for item in facts["evidence"])
+    provider = FakeProvider(
+        _response(
+            str(result.report.evidence[1].id),
+            missing_information=["allocation_site", "free_site"],
+        )
+    )
+    checked = interpret(result, provider, model="local-test")
+    assert checked.status == "fallback"
+    assert len(checked.issues) == 2
+    allowed = provider.schema["properties"]["missing_information"]["items"]["enum"]
+    assert "allocation_site" not in allowed
+    assert "free_site" not in allowed
+
+
+def test_overflow_does_not_request_free_site(tmp_path: Path) -> None:
+    path = tmp_path / "overflow.log"
+    path.write_text(
+        "==2==ERROR: AddressSanitizer: heap-buffer-overflow\n"
+        "WRITE of size 524288 at 0x12345678 thread T0\n"
+        "    #0 0x1234 in copy copy.cpp:10\n"
+        "allocated by thread T0 here:\n"
+        "    #0 0x1235 in allocate memory.cpp:20\n",
+        encoding="utf-8",
+    )
+    result = analyze_report(path, AppConfig())
+    facts = json.loads(build_prompt(result).split("\n", 1)[1])
+    assert facts["allocation_site_present"] is True
+    assert facts["free_site_present"] is False
+    provider = FakeProvider(
+        _response(
+            str(result.report.evidence[1].id),
+            classification="heap-buffer-overflow",
+            missing_information=["allocation_site", "free_site"],
+        )
+    )
+    checked = interpret(result, provider, model="local-test")
+    assert checked.status == "fallback"
+    assert len(checked.issues) == 2
+    allowed = provider.schema["properties"]["missing_information"]["items"]["enum"]
+    assert "allocation_site" not in allowed
+    assert "free_site" not in allowed
 
 
 def test_sample_rejects_previous_free_text_missing_claims() -> None:

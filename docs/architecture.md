@@ -1,4 +1,4 @@
-# v0.4.2 architecture
+# v0.4.3 architecture
 
 The CLI calls reusable application services. It does not read diagnostic files directly. Future API and dashboard interfaces should use the same services.
 
@@ -62,7 +62,7 @@ flowchart TD
     Classify --> Output[Analysis result]
 ```
 
-The parser reads the first ASan error in a file, records exact source lines for extracted observations, and caps stack extraction at 64 frames. Recognized categories require a stack frame for classification. The fingerprint uses category and up to three normalized frames, falling back to the file hash without frames. Grouping is heuristic. SQLite stores only metadata when `--save` is used; raw diagnostic text is not persisted. Schema migrations are not implemented yet.
+The parser reads the first ASan error in a file, records exact source lines for extracted observations (including allocation and free stack headings), and caps stack extraction at 64 frames. Recognized categories require a stack frame for classification. The fingerprint uses category and up to three normalized frames, falling back to the file hash without frames. Grouping is heuristic. SQLite stores only metadata when `--save` is used; raw diagnostic text is not persisted. Schema migrations are not implemented yet.
 
 ## Optional AI verification boundary
 
@@ -76,7 +76,7 @@ flowchart LR
     References --> Fallback[Deterministic fallback on failure]
 ```
 
-`--ai` enables this flow. The provider interface currently has a local Ollama implementation using loopback HTTP, bounded requests, and a 30-second timeout. The prompt contains at most 20 shortened evidence excerpts and applies best-effort redaction for common private values. Model output is schema checked, evidence references must exist, and the structured classification must match the deterministic result. Validation does not prove free-text truth. The deterministic result remains authoritative and unchanged on all AI failures.
+`--ai` enables this flow. The provider interface currently has a local Ollama implementation using loopback HTTP, bounded requests, and a 30-second timeout. The prompt contains at most 20 shortened evidence excerpts, including available allocation and free stack context, and applies best-effort redaction for common private values. Model output is schema checked, at least one claim must cite extracted evidence, missing-site labels must agree with recorded sections, and the structured classification must match the deterministic result. Validation does not prove free-text truth. The deterministic result remains authoritative and unchanged on all AI failures.
 
 ## Next phase
 

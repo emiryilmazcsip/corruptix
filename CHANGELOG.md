@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3
+
+- Preserve allocation and free stack section headings as source-linked evidence.
+- Show bounded allocation and free stack context to local AI and reject missing-site claims when those sites are reported.
+- Exclude irrelevant free-site requests from non-free diagnostics.
+- Require an evidence-linked AI claim before accepting an interpretation.
+
 ## 0.4.2
 
 - Clarify AI-only classification instructions for explicit ASan ERROR categories using development results.
