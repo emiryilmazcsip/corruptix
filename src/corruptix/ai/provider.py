@@ -67,7 +67,13 @@ class OllamaProvider:
             if not isinstance(content, str) or len(content) > 64 * 1024:
                 raise AIProviderError("Ollama returned an invalid response")
             return content
-        except (httpx.HTTPError, ValueError, UnicodeError) as exc:
+        except httpx.TimeoutException as exc:
+            raise AIProviderError("Local Ollama request timed out") from exc
+        except httpx.HTTPStatusError as exc:
             raise AIProviderError(
-                "Local Ollama inference is unavailable or invalid"
+                f"Local Ollama returned HTTP {exc.response.status_code}"
             ) from exc
+        except httpx.RequestError as exc:
+            raise AIProviderError("Cannot connect to local Ollama") from exc
+        except (ValueError, UnicodeError) as exc:
+            raise AIProviderError("Local Ollama returned invalid JSON") from exc

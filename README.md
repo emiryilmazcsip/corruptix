@@ -2,7 +2,7 @@
 
 **From crash to cause.**
 
-Corruptix is an open-source, local-first framework for analyzing existing memory diagnostic reports. v0.4.0 parses common AddressSanitizer reports, links observations to source lines, classifies recognized error categories, groups repeated saved analyses, offers optional local Ollama interpretation, and runs reproducible local benchmarks.
+Corruptix is an open-source, local-first framework for analyzing existing memory diagnostic reports. v0.4.1 parses common AddressSanitizer reports, links observations to source lines, classifies recognized error categories, groups repeated saved analyses, offers optional local Ollama interpretation, and runs reproducible local benchmarks.
 
 Author: Emir T. Yilmaz.
 
@@ -61,6 +61,8 @@ Analysis is deterministic. A recognized ASan category needs at least one stack f
 AI is disabled unless `--ai` is passed. Install and provision Ollama separately, then select a local model with `--model` (default: `qwen2.5-coder:7b`). `CORRUPTIX_OLLAMA_URL` can point to a loopback HTTP Ollama port (default: `http://127.0.0.1:11434`); nonlocal URLs are rejected. Corruptix sends a bounded, redacted subset of extracted evidence to local Ollama. Redaction is best effort. Model output is labeled unverified and cannot change deterministic findings. Missing Ollama, timeouts, malformed JSON, invalid evidence IDs, or contradictory classifications produce an `ai.status` of `fallback` while the deterministic report succeeds. The `doctor` Ollama check detects the executable on PATH, not model or server readiness.
 
 `benchmark` reads a versioned manifest of labeled reports and an experiment config. The included configs cover deterministic development, AI-only development, and hybrid held-out runs. AI-only mode withholds the deterministic classification from the prompt; hybrid mode keeps it authoritative. Reports are computed when the command runs. The included synthetic fixtures test the pipeline and are not evidence of model accuracy. See [research methodology](docs/research.md) for metric definitions and limitations.
+
+For AI modes, inspect `ai_fallback_rate`, `failure_reason_counts`, and each run's `ai_issues` before interpreting accuracy. `accepted_only_accuracy` is null when no model response passes validation. The regular `accuracy` includes the fallback policy (`UNKNOWN` in AI-only mode).
 
 Exit codes: `0` success, `2` invalid input or configuration, `3` unsupported format, `4` malformed AddressSanitizer header. `--json` produces a JSON result or error object.
 

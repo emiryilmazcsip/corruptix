@@ -15,6 +15,7 @@ The included development and held-out reports are **synthetic educational fixtur
 ## Metrics
 
 - Accuracy, macro precision, macro recall, and macro F1 use the union of expected and predicted classes across all repetitions. Undefined per-class precision or recall is counted as zero.
+- AI-only fallback predicts `UNKNOWN` for the overall workflow. Its regular accuracy therefore includes fallback behavior. `accepted_only_accuracy` scores accepted model responses only and is null if all responses fall back. `ai_fallback_rate`, `failure_reason_counts`, and per-run `ai_issues` expose validation and connection failures.
 - Abstention rate counts `UNKNOWN` predictions. An AI-only fallback is an abstention.
 - Evidence reference validity is the fraction of accepted AI claim references that match extracted evidence IDs; it is null when no references were accepted. This checks references, not semantic support.
 - Unsupported claim rate remains null until human claim-support annotations exist. It is not inferred from structural validation.

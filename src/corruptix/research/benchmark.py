@@ -78,6 +78,7 @@ class CaseRun(BaseModel):
     predicted: ErrorClass
     fingerprint: str
     ai_status: Literal["accepted", "fallback"] | None = None
+    ai_issues: list[str] = Field(default_factory=list)
     latency_ms: float = Field(ge=0)
 
 
@@ -85,13 +86,16 @@ class BenchmarkResult(BaseModel):
     """Measured experiment data; unavailable measures remain null."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal["0.4"] = "0.4"
+    schema_version: Literal["0.4.1"] = "0.4.1"
     dataset_id: str
     manifest_sha256: str
     config: ExperimentConfig
     timestamp_utc: datetime
     runs: list[CaseRun]
     accuracy: float
+    accepted_only_accuracy: float | None
+    ai_fallback_rate: float | None
+    failure_reason_counts: dict[str, int]
     macro_precision: float
     macro_recall: float
     macro_f1: float
@@ -196,6 +200,7 @@ def run_benchmark(
                 raise BenchmarkError(f"Fixture hash differs from manifest: {case.id}")
             prediction: ErrorClass = result.finding.classification
             ai_status = None
+            ai_issues: list[str] = []
             if config.mode != "deterministic":
                 assert provider is not None
                 checked = interpret(
@@ -205,6 +210,7 @@ def run_benchmark(
                     enforce_classification=config.mode == "hybrid",
                 )
                 ai_status = checked.status
+                ai_issues = checked.issues
                 if config.mode == "ai-only":
                     prediction = (
                         checked.response.classification
@@ -226,11 +232,14 @@ def run_benchmark(
                     predicted=prediction,
                     fingerprint=result.fingerprint,
                     ai_status=ai_status,
+                    ai_issues=ai_issues,
                     latency_ms=(time.perf_counter() - started) * 1000,
                 )
             )
             rss_max = max(rss_max, process.memory_info().rss)
     accuracy, precision, recall, f1 = _scores(runs)
+    accepted = [run for run in runs if run.ai_status == "accepted"]
+    reasons = Counter(issue for run in runs for issue in run.ai_issues)
     by_case: dict[str, list[ErrorClass]] = defaultdict(list)
     for run in runs:
         by_case[run.case_id].append(run.predicted)
@@ -250,6 +259,17 @@ def run_benchmark(
         timestamp_utc=datetime.now(UTC),
         runs=runs,
         accuracy=accuracy,
+        accepted_only_accuracy=(
+            sum(run.expected == run.predicted for run in accepted) / len(accepted)
+            if accepted
+            else None
+        ),
+        ai_fallback_rate=(
+            sum(run.ai_status == "fallback" for run in runs) / len(runs)
+            if config.mode != "deterministic"
+            else None
+        ),
+        failure_reason_counts=dict(reasons),
         macro_precision=precision,
         macro_recall=recall,
         macro_f1=f1,

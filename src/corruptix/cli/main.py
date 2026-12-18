@@ -229,6 +229,8 @@ def benchmark(
     for key in (
         "dataset_id",
         "accuracy",
+        "accepted_only_accuracy",
+        "ai_fallback_rate",
         "macro_precision",
         "macro_recall",
         "macro_f1",

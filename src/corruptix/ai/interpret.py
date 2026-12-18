@@ -2,6 +2,7 @@
 
 import json
 import re
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -9,7 +10,7 @@ from corruptix.ai.models import AIResponse, ValidationResult
 from corruptix.ai.provider import AIProvider, AIProviderError
 from corruptix.models.diagnostic import AnalysisResult
 
-PROMPT_VERSION = "0.4.0"
+PROMPT_VERSION = "0.4.1"
 SENSITIVE = [
     (
         re.compile(r"(?i)\b(api[_-]?key|token|password|secret)\s*[:=]\s*\S+"),
@@ -34,6 +35,19 @@ def redact(value: str) -> str:
     return value
 
 
+def _allowed_missing(result: AnalysisResult) -> list[str]:
+    """Constrain model choices using facts already present in the report."""
+    allowed = ["allocation_site", "free_site", "reproducer"]
+    if not any(frame.location for frame in result.report.stack_frames):
+        allowed.append("access_site")
+    if not any(
+        re.search(r"\bon address 0x[0-9a-fA-F]+\b", item.excerpt)
+        for item in result.report.evidence
+    ):
+        allowed.append("access_address")
+    return allowed
+
+
 def build_prompt(result: AnalysisResult, *, include_classification: bool = True) -> str:
     """Serialize bounded evidence as data, without raw files or source paths."""
     evidence = [
@@ -53,6 +67,7 @@ def build_prompt(result: AnalysisResult, *, include_classification: bool = True)
             for item in result.report.evidence
         ),
         "evidence": evidence,
+        "allowed_missing_information": _allowed_missing(result),
     }
     if include_classification:
         facts.update(
@@ -95,7 +110,7 @@ def interpret(
         raw = provider.generate(
             model=model,
             prompt=build_prompt(result, include_classification=enforce_classification),
-            schema=AIResponse.model_json_schema(),
+            schema=_response_schema(result),
         )
         response = AIResponse.model_validate_json(raw)
         sanitized = response.model_dump(mode="python")
@@ -136,9 +151,20 @@ def interpret(
                 status="fallback", model=model, issues=sorted(set(issues))
             )
         return ValidationResult(status="accepted", model=model, response=response)
-    except (AIProviderError, ValidationError, ValueError):
+    except AIProviderError as exc:
+        return ValidationResult(status="fallback", model=model, issues=[str(exc)])
+    except (ValidationError, ValueError):
         return ValidationResult(
             status="fallback",
             model=model,
-            issues=["Local AI unavailable or invalid; deterministic result retained"],
+            issues=["AI response failed schema validation"],
         )
+
+
+def _response_schema(result: AnalysisResult) -> dict[str, Any]:
+    """Restrict missing-information enum to absent fields in this report."""
+    schema = AIResponse.model_json_schema()
+    schema["properties"]["missing_information"]["items"]["enum"] = _allowed_missing(
+        result
+    )
+    return schema

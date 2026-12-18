@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+- Restrict AI missing-information schema choices using facts already present in the report.
+- Record per-run AI fallback reasons and distinguish accepted-only model accuracy from fallback-inclusive policy accuracy.
+- Give specific local Ollama timeout, HTTP, connection, and schema failure messages.
+
 ## 0.4.0
 
 - Restrict AI missing-information output to structured categories and reject claims that known access location or address is missing.

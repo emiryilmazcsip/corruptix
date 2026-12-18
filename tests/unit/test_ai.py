@@ -51,8 +51,11 @@ def test_accepts_evidence_linked_local_response() -> None:
     assert checked.status == "accepted"
     assert checked.response is not None
     assert checked.model == "local-test"
-    assert checked.prompt_version == "0.4.0"
+    assert checked.prompt_version == "0.4.1"
     assert "properties" in provider.schema
+    allowed = provider.schema["properties"]["missing_information"]["items"]["enum"]
+    assert "access_site" not in allowed
+    assert "access_address" not in allowed
 
 
 def test_accepted_text_is_redacted() -> None:

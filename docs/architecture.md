@@ -1,4 +1,4 @@
-# v0.4.0 architecture
+# v0.4.1 architecture
 
 The CLI calls reusable application services. It does not read diagnostic files directly. Future API and dashboard interfaces should use the same services.
 

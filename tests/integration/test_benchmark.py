@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
+from corruptix.ai.provider import AIProviderError
 from corruptix.cli.main import app
 from corruptix.research.benchmark import BenchmarkError, run_benchmark
 
@@ -62,6 +63,8 @@ def test_deterministic_benchmark_and_cli() -> None:
     assert result.dedup_pair_accuracy == 1.0
     assert result.repeated_run_consistency == 1.0
     assert result.unsupported_claim_rate is None
+    assert result.ai_fallback_rate is None
+    assert result.accepted_only_accuracy is None
     cli = CliRunner().invoke(
         app, ["benchmark", str(MANIFEST), "--config", str(DETERMINISTIC), "--json"]
     )
@@ -76,6 +79,8 @@ def test_ai_only_prompt_excludes_deterministic_class(tmp_path: Path) -> None:
     assert all("classification" not in prompt for prompt in provider.prompts)
     assert all(run.ai_status == "accepted" for run in result.runs)
     assert result.evidence_reference_validity == 1.0
+    assert result.ai_fallback_rate == 0.0
+    assert result.accepted_only_accuracy == 1.0
 
 
 def test_hybrid_keeps_deterministic_classification(tmp_path: Path) -> None:
@@ -96,6 +101,21 @@ def test_hybrid_keeps_deterministic_classification(tmp_path: Path) -> None:
     assert all(run.case_id.startswith("held-") for run in result.runs)
     assert result.runs[0].predicted == "heap-buffer-overflow"
     assert result.runs[0].ai_status == "fallback"
+    assert result.runs[0].ai_issues
+
+
+def test_all_fallbacks_do_not_claim_model_accuracy(tmp_path: Path) -> None:
+    class UnavailableAI:
+        def generate(self, *, model: str, prompt: str, schema: dict[str, Any]) -> str:
+            raise AIProviderError("Cannot connect to local Ollama")
+
+    result = run_benchmark(
+        MANIFEST, _config(tmp_path, "ai-only"), provider=UnavailableAI()
+    )
+    assert result.ai_fallback_rate == 1.0
+    assert result.accepted_only_accuracy is None
+    assert result.failure_reason_counts == {"Cannot connect to local Ollama": 8}
+    assert all(run.ai_issues for run in result.runs)
 
 
 def test_fixture_hash_mismatch_stops_experiment(tmp_path: Path) -> None:
