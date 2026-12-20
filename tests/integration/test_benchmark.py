@@ -78,7 +78,7 @@ def test_ai_only_prompt_excludes_deterministic_class(tmp_path: Path) -> None:
     provider = FakeAI()
     result = run_benchmark(MANIFEST, _config(tmp_path, "ai-only"), provider=provider)
     assert result.config.mode == "ai-only"
-    assert result.prompt_version == "0.5.0"
+    assert result.prompt_version == "0.5.1"
     assert all("classification" not in prompt for prompt in provider.prompts)
     assert all(run.ai_status == "accepted" for run in result.runs)
     assert result.evidence_reference_validity == 1.0

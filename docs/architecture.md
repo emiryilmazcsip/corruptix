@@ -1,4 +1,4 @@
-# v0.5.0 architecture
+# v0.5.1 architecture
 
 The CLI calls reusable application services. It does not read diagnostic files directly. Future API and dashboard interfaces should use the same services.
 
@@ -93,7 +93,7 @@ flowchart LR
     References --> Fallback[Deterministic fallback on failure]
 ```
 
-`--ai` enables this flow. The provider interface currently has a local Ollama implementation using loopback HTTP, bounded requests, and a 30-second timeout. The prompt contains at most 20 shortened evidence excerpts, including available allocation and free stack context, and applies best-effort redaction for common private values. Hybrid mode also includes bounded candidate facts copied from parsed evidence; AI-only mode receives no deterministic classification or candidate facts. Model output is schema checked. Every accepted typed claim must match the exact cited observation, including a frame's role. Missing-site labels must agree with recorded sections, and the structured classification must match the deterministic result in hybrid mode. The summary remains a free-text hypothesis whose truth is not proven by these checks. The deterministic result remains authoritative and unchanged on all AI failures.
+`--ai` enables this flow. The provider interface currently has a local Ollama implementation using loopback HTTP, bounded requests, and a 30-second timeout. The prompt contains at most 14 shortened evidence excerpts, including available allocation and free stack context, and applies best-effort redaction for common private values. Hybrid mode also includes at most nine candidate facts copied from parsed evidence; AI-only mode receives no deterministic classification or candidate facts. The response is limited to three typed claims and 768 generated tokens. Model output is schema checked. Every accepted typed claim must match the exact cited observation, including a frame's role. Missing-site labels must agree with recorded sections, and the structured classification must match the deterministic result in hybrid mode. The summary remains a free-text hypothesis whose truth is not proven by these checks. The deterministic result remains authoritative and unchanged on all AI failures.
 
 ## Next phase
 

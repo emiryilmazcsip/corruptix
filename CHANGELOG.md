@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+- Shorten AI prompts and limit responses to three typed claims after real Qwen runs reached the previous output-token cap.
+- Raise the bounded local generation cap to 768 tokens and report schema error locations and types without exposing raw model text.
+
 ## 0.5.0
 
 - Label access, free, allocation, and other ASan stack frames with source-linked roles.

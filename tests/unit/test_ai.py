@@ -57,7 +57,7 @@ def test_accepts_evidence_linked_local_response() -> None:
     assert checked.status == "accepted"
     assert checked.response is not None
     assert checked.model == "local-test"
-    assert checked.prompt_version == "0.5.0"
+    assert checked.prompt_version == "0.5.1"
     assert "properties" in provider.schema
     allowed = provider.schema["properties"]["missing_information"]["items"]["enum"]
     assert "access_site" not in allowed
@@ -109,6 +109,14 @@ def test_response_without_evidence_linked_claim_falls_back() -> None:
     assert "AI response failed schema validation" in checked.issues
 
 
+def test_invalid_json_reports_safe_error_type() -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    checked = interpret(result, FakeProvider('{"claims": ['), model="local-test")
+    assert checked.status == "fallback"
+    assert "JSON: json_invalid" in checked.issues
+    assert all("claims" not in issue for issue in checked.issues)
+
+
 def test_known_access_details_cannot_be_called_missing() -> None:
     result = analyze_report(SAMPLE, AppConfig())
     response = _response(
@@ -141,7 +149,7 @@ def test_reported_allocation_and_free_sites_cannot_be_called_missing(
     facts = json.loads(build_prompt(result).split("\n", 1)[1])
     assert facts["allocation_site_present"] is True
     assert facts["free_site_present"] is True
-    assert len(facts["evidence"]) <= 20
+    assert len(facts["evidence"]) <= 14
     assert any("freed by thread" in item["text"] for item in facts["evidence"])
     assert any("previously allocated by" in item["text"] for item in facts["evidence"])
     assert any("release memory.cpp:40" in item["text"] for item in facts["evidence"])
@@ -244,6 +252,7 @@ def test_ollama_request_uses_structured_local_api(monkeypatch: MonkeyPatch) -> N
         assert body["stream"] is False
         assert body["model"] == "local-test"
         assert body["format"] == {"type": "object"}
+        assert body["options"]["num_predict"] == 768
         assert "tools" not in body
         return httpx.Response(200, json={"response": "{}"})
 

@@ -49,11 +49,11 @@ class AIResponse(BaseModel):
     """Bounded Ollama JSON response; never a source of diagnostic facts."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal["0.5"] = "0.5"
+    schema_version: Literal["0.5.1"] = "0.5.1"
     classification: ErrorClass
     summary: str = Field(min_length=1, max_length=1000)
     summary_hypothesis: Literal[True] = True
-    claims: list[AIClaim] = Field(min_length=1, max_length=8)
+    claims: list[AIClaim] = Field(min_length=1, max_length=3)
     missing_information: list[MissingKind] = Field(default_factory=list, max_length=8)
 
 
@@ -64,6 +64,6 @@ class ValidationResult(BaseModel):
     schema_version: Literal["0.5"] = "0.5"
     status: Literal["accepted", "fallback"]
     model: str = Field(min_length=1, max_length=100)
-    prompt_version: Literal["0.5.0"] = "0.5.0"
+    prompt_version: Literal["0.5.1"] = "0.5.1"
     response: AIResponse | None = None
     issues: list[str] = Field(default_factory=list)

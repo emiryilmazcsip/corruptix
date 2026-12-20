@@ -2,7 +2,7 @@
 
 **From crash to cause.**
 
-Corruptix is an open-source, local-first framework for analyzing existing memory diagnostic reports. v0.5.0 parses common AddressSanitizer reports, links observations to source lines, classifies recognized error categories, groups repeated saved analyses, offers optional local Ollama interpretation, and runs reproducible local benchmarks.
+Corruptix is an open-source, local-first framework for analyzing existing memory diagnostic reports. v0.5.1 parses common AddressSanitizer reports, links observations to source lines, classifies recognized error categories, groups repeated saved analyses, offers optional local Ollama interpretation, and runs reproducible local benchmarks.
 
 Author: Emir T. Yilmaz.
 

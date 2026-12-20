@@ -59,15 +59,9 @@ def test_parser_labels_access_free_allocation_and_other_frames() -> None:
 def test_matching_typed_claims_are_accepted_and_rendered() -> None:
     result = analyze_report(UAF, AppConfig())
     evidence = result.report.evidence
-    header = evidence[0]
     access = evidence[1]
     free = next(frame for frame in result.report.stack_frames if frame.role == "free")
     claims = [
-        {
-            "kind": "diagnostic_category",
-            "value": "heap-use-after-free",
-            "evidence_ids": [str(header.id)],
-        },
         {
             "kind": "access_kind",
             "value": "READ",
@@ -92,7 +86,7 @@ def test_matching_typed_claims_are_accepted_and_rendered() -> None:
     )
     assert checked.status == "accepted"
     assert checked.response is not None
-    assert checked.response.claims[2].value == 1
+    assert checked.response.claims[1].value == 1
     rendered = render_markdown(result, checked)
     assert "free stack frame function" in rendered
     assert "Hypothesis:" in rendered
@@ -160,8 +154,8 @@ def test_hybrid_candidates_are_bounded_and_cited() -> None:
     result = analyze_report(UAF, AppConfig())
     facts = json.loads(build_prompt(result).split("\n", 1)[1])
     shown = {item["id"] for item in facts["evidence"]}
-    assert len(facts["evidence"]) <= 20
-    assert len(facts["candidate_claims"]) <= 16
+    assert len(facts["evidence"]) <= 14
+    assert len(facts["candidate_claims"]) <= 9
     assert all(claim["evidence_ids"][0] in shown for claim in facts["candidate_claims"])
     assert any(claim["role"] == "free" for claim in facts["candidate_claims"])
     assert any(claim["role"] == "allocation" for claim in facts["candidate_claims"])

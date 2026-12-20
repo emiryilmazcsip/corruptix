@@ -54,7 +54,7 @@ def candidate_claims(
     for frame in result.report.stack_frames:
         if frame.role == "other" or frame.evidence_id not in included_ids:
             continue
-        if counts[frame.role] >= 2:
+        if counts[frame.role] >= 1:
             continue
         counts[frame.role] += 1
         for kind, value in (
@@ -74,7 +74,7 @@ def candidate_claims(
                     evidence_ids=[frame.evidence_id],
                 )
             )
-    return [candidate.model_dump(mode="json") for candidate in candidates[:16]]
+    return [candidate.model_dump(mode="json") for candidate in candidates[:9]]
 
 
 def claim_issue(result: AnalysisResult, claim: AIClaim) -> str | None:

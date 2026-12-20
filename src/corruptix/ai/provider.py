@@ -45,7 +45,7 @@ class OllamaProvider:
             "prompt": prompt,
             "format": schema,
             "stream": False,
-            "options": {"temperature": 0, "num_predict": 512},
+            "options": {"temperature": 0, "num_predict": 768},
         }
         try:
             with httpx.Client(timeout=self.timeout, trust_env=False) as client:
