@@ -16,6 +16,8 @@ Version 0.5.3 assigns the unverified-summary label in the application after Qwen
 
 The v0.5.0 regression fixtures are synthetic, reduced examples of stack layouts observed in the public [VEdit use-after-free log](https://github.com/HaroldZ32/VEdit/blob/main/evidence/search-uaf/02-before-red-asan.log) and [SimpleITK heap-overflow log](https://github.com/sdnewhop/dicom/blob/master/reports/SimpleITK/data/heap-buffer-overflow-asan.log). Tests also run against downloaded full logs during development, but those third-party files are not stored in this repository.
 
+Version 0.6.0 adds `analyze FILE --ai --review-json` to join accepted typed claims with the cited line and excerpt from the same run. This packet is for human review, not a score or annotation. A [preliminary review of two public full reports](../research/real_report_review.md) records observed Windows Qwen output and semantic limitations. Independently reviewed labels and held-out real-report measurements remain outstanding.
+
 The included development and held-out reports are **synthetic educational fixtures**. They verify the benchmark workflow and do not support claims about model reliability. For an academic study, establish independently labeled reports, freeze the held-out manifest before tuning, record the model's exact local identifier and quantization, and repeat runs under fixed hardware and model settings.
 
 ## Modes

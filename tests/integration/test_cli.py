@@ -16,7 +16,7 @@ def test_help_and_version() -> None:
     assert runner.invoke(app, ["--help"]).exit_code == 0
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "0.5.3" in result.stdout
+    assert "0.6.0" in result.stdout
 
 
 def test_doctor_without_ollama(monkeypatch: MonkeyPatch) -> None:
@@ -110,3 +110,32 @@ def test_ai_cli_accepts_checked_local_response(monkeypatch: MonkeyPatch) -> None
     data = json.loads(response.stdout)
     assert data["ai"]["status"] == "accepted"
     assert data["ai"]["response"]["summary_hypothesis"] is True
+
+    review = runner.invoke(app, ["analyze", str(SAMPLE), "--ai", "--review-json"])
+    assert review.exit_code == 0
+    packet = json.loads(review.stdout)
+    assert packet["schema_version"] == "0.6"
+    assert packet["ai_status"] == "accepted"
+    assert packet["claims"][0]["kind"] == "access_kind"
+    assert packet["claims"][0]["source_line"] == 2
+    assert packet["claims"][0]["observation"] == "Memory access"
+    assert packet["claims"][0]["excerpt"].startswith("READ of size 4")
+    assert packet["summary_hypothesis"] is True
+    assert "source_path" not in packet
+
+
+def test_review_json_requires_ai() -> None:
+    result = runner.invoke(app, ["analyze", str(SAMPLE), "--review-json"])
+    assert result.exit_code == 2
+    assert json.loads(result.stdout)["error"] == "--review-json requires --ai"
+
+
+def test_review_json_preserves_fallback(monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setenv("CORRUPTIX_OLLAMA_URL", "https://example.com:11434")
+    result = runner.invoke(app, ["analyze", str(SAMPLE), "--ai", "--review-json"])
+    assert result.exit_code == 0
+    packet = json.loads(result.stdout)
+    assert packet["deterministic_classification"] == "heap-use-after-free"
+    assert packet["ai_status"] == "fallback"
+    assert packet["claims"] == []
+    assert packet["ai_issues"] == ["Invalid local Ollama URL"]

@@ -1,4 +1,4 @@
-# v0.5.3 architecture
+# v0.6.0 architecture
 
 The CLI calls reusable application services. It does not read diagnostic files directly. Future API and dashboard interfaces should use the same services.
 
@@ -10,6 +10,7 @@ flowchart LR
     Core --> Parser[ASan parser]
     Core --> Classifier[Deterministic classification]
     CLI --> Reporting[JSON and Markdown reporting]
+    CLI --> Review[Source-linked AI review packet]
     CLI --> AI[Optional local AI validation]
     CLI --> Storage[Optional SQLite metadata history]
     Storage --> Dedup[Fingerprint grouping]

@@ -20,6 +20,7 @@ from corruptix.core.config import AppConfig
 from corruptix.core.exceptions import CorruptixError
 from corruptix.core.logging import configure_logging
 from corruptix.reporting.markdown import render_markdown
+from corruptix.reporting.review import build_review_packet
 from corruptix.research.benchmark import run_benchmark
 from corruptix.storage.history import list_clusters, list_history, save_result
 
@@ -96,6 +97,9 @@ def analyze(
     markdown: Annotated[
         bool, typer.Option("--markdown", help="Emit Markdown report")
     ] = False,
+    review_json: Annotated[
+        bool, typer.Option("--review-json", help="Emit AI claims with cited lines")
+    ] = False,
     save: Annotated[
         bool, typer.Option("--save", help="Save metadata in local history")
     ] = False,
@@ -107,21 +111,23 @@ def analyze(
     ] = "qwen2.5-coder:7b",
 ) -> None:
     """Parse and classify an existing AddressSanitizer report."""
-    if json_output and markdown:
-        _fail(CorruptixError("Choose either --json or --markdown"), json_output=True)
+    if sum((json_output, markdown, review_json)) > 1:
+        _fail(CorruptixError("Choose one output format"), json_output=True)
+    if review_json and not ai:
+        _fail(CorruptixError("--review-json requires --ai"), json_output=True)
     try:
         config = AppConfig.from_env()
         result = analyze_report(path, config)
         if save:
             save_result(result, config.data_dir)
     except CorruptixError as error:
-        _fail(error, json_output=json_output)
+        _fail(error, json_output=json_output or review_json)
     ai_result: ValidationResult | None = None
     if ai:
         if not 1 <= len(model) <= 100:
             _fail(
                 CorruptixError("Model identifier must be 1–100 characters"),
-                json_output=json_output,
+                json_output=json_output or review_json,
             )
         try:
             provider = OllamaProvider(
@@ -132,6 +138,10 @@ def analyze(
             ai_result = ValidationResult(
                 status="fallback", model=model, issues=["Invalid local Ollama URL"]
             )
+    if review_json:
+        assert ai_result is not None
+        typer.echo(json.dumps(build_review_packet(result, ai_result), sort_keys=True))
+        return
     data = result.artifact.model_dump(mode="json")
     data.update(
         {

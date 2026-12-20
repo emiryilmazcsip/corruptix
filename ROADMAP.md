@@ -34,9 +34,16 @@
 - [x] Provide a human annotation schema and empty template without inventing labels or metrics.
 - [ ] Collect independently reviewed claim-support labels before reporting semantic unsupported-claim rate.
 
+## v0.6.0 — Real-report review foundation
+
+- [x] Review one actual local Qwen response for each of two public full ASan logs against its cited lines, recording limits separately from benchmark metrics.
+- [x] Export compact local JSON review packets linking accepted claims to the evidence from the same analysis run.
+- [ ] Assemble a larger rights-cleared real-report dataset with independently reviewed labels, frozen development and held-out splits, and content hashes.
+- [ ] Collect independent claim-support annotations and measure semantic unsupported-claim rate.
+- [ ] Repeat deterministic, AI-only, and hybrid experiments on the real dataset and report measured results with hardware, model, and prompt versions.
+
 ## Later research milestones
 
-- Build a larger independently labeled held-out dataset and report measured model results.
 - Add UBSan and GDB transcript parsers, then shared-service local API and dashboard.
 - Add database migrations before evolving the SQLite schema.
 

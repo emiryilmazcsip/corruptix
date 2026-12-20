@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- Add `analyze --ai --review-json` to join accepted typed claims to cited source lines in one local run, with bounded, best-effort redacted excerpts.
+- Record a preliminary review of two public full ASan logs and the user's actual Qwen2.5-Coder 7B output without reporting benchmark accuracy.
+- Keep independent claim-support annotation and held-out real-report evaluation as outstanding research work.
+
 ## 0.5.3
 
 - Treat the summary hypothesis marker as an application-owned label, so a model-supplied false or null value cannot imply a verified explanation or force a fallback by itself.
