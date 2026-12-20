@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Corruptix human claim-support annotations",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "dataset_id", "reviews"],
+  "properties": {
+    "schema_version": { "const": "0.5" },
+    "dataset_id": { "type": "string", "minLength": 1 },
+    "reviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "artifact_sha256",
+          "model",
+          "prompt_version",
+          "claim_kind",
+          "claim_value",
+          "evidence_ids",
+          "support_label",
+          "reviewer_id",
+          "rationale"
+        ],
+        "properties": {
+          "case_id": { "type": "string", "minLength": 1 },
+          "artifact_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "model": { "type": "string", "minLength": 1 },
+          "prompt_version": { "type": "string", "minLength": 1 },
+          "claim_kind": { "type": "string", "minLength": 1 },
+          "claim_value": { "type": ["string", "integer"] },
+          "evidence_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "format": "uuid" }
+          },
+          "support_label": {
+            "enum": ["supported", "unsupported", "unclear"]
+          },
+          "reviewer_id": { "type": "string", "minLength": 1 },
+          "rationale": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

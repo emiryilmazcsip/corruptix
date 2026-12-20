@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- Label access, free, allocation, and other ASan stack frames with source-linked roles.
+- Replace free-form AI claim text with typed facts checked against the exact cited header, access line, or stack frame.
+- Keep explanatory summaries as unverified hypotheses and fall back on incorrect typed facts or citations.
+- Add synthetic regressions based on two public ASan logs and a template for future human claim-support annotations.
+
 ## 0.4.3
 
 - Preserve allocation and free stack section headings as source-linked evidence.

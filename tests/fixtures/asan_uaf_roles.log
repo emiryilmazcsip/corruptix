@@ -1,0 +1,12 @@
+==159==ERROR: AddressSanitizer: heap-use-after-free on address 0x12345678
+READ of size 1 at 0x12345678 thread T1
+    #0 0x1000 in std::atomic<bool>::load(std::memory_order) const /usr/include/c++/atomic:501
+    #1 0x1001 in cancelled project/global_search.cpp:82
+freed by thread T0 here:
+    #0 0x1002 in operator delete(void*) /usr/include/asan_new_delete.cpp:190
+    #1 0x1003 in GlobalSearch::~GlobalSearch() project/global_search.cpp:264
+previously allocated by thread T0 here:
+    #0 0x1004 in operator new(unsigned long) /usr/include/asan_new_delete.cpp:109
+    #1 0x1005 in runSlowLifecycleProbe project/search_selftest.cpp:908
+Thread T1 created by T0 here:
+    #0 0x1006 in pthread_create /usr/include/pthread.cpp:30

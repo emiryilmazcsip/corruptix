@@ -26,6 +26,14 @@
 - [x] Add deterministic, AI-only, and hybrid benchmark modes with measured classification, abstention, resource, deduplication, and consistency metrics.
 - [ ] Add human claim-support annotations before reporting semantic unsupported-claim rate.
 
+## v0.5.0 — Typed AI claim verification
+
+- [x] Label parsed stack frames as access, free, allocation, or other frames.
+- [x] Replace free-form AI claims with typed facts and exact evidence checks.
+- [x] Add regressions for wrong citations, values, and frame roles observed during real-log review.
+- [x] Provide a human annotation schema and empty template without inventing labels or metrics.
+- [ ] Collect independently reviewed claim-support labels before reporting semantic unsupported-claim rate.
+
 ## Later research milestones
 
 - Build a larger independently labeled held-out dataset and report measured model results.

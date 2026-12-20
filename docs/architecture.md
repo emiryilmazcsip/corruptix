@@ -1,4 +1,4 @@
-# v0.4.3 architecture
+# v0.5.0 architecture
 
 The CLI calls reusable application services. It does not read diagnostic files directly. Future API and dashboard interfaces should use the same services.
 
@@ -40,12 +40,27 @@ classDiagram
       observation: str
       excerpt: str
     }
+    class StackFrame {
+      schema_version: 0.5
+      role: access|free|allocation|other
+      evidence_id: UUID
+      function: str?
+      location: str?
+    }
+    class AIClaim {
+      schema_version: 0.5
+      kind: typed fact
+      value: str|int
+      role: stack role?
+      evidence_ids: one UUID
+    }
     Artifact "1" --> "0..*" EvidenceItem : source
     AnalysisResult --> Artifact
     AnalysisResult --> DiagnosticReport
     AnalysisResult --> Finding
     DiagnosticReport --> EvidenceItem
     DiagnosticReport --> StackFrame
+    AIClaim --> EvidenceItem : cites
     CrashCluster --> AnalysisResult : fingerprint
 ```
 
@@ -62,21 +77,23 @@ flowchart TD
     Classify --> Output[Analysis result]
 ```
 
-The parser reads the first ASan error in a file, records exact source lines for extracted observations (including allocation and free stack headings), and caps stack extraction at 64 frames. Recognized categories require a stack frame for classification. The fingerprint uses category and up to three normalized frames, falling back to the file hash without frames. Grouping is heuristic. SQLite stores only metadata when `--save` is used; raw diagnostic text is not persisted. Schema migrations are not implemented yet.
+The parser reads the first ASan error in a file, records exact source lines for extracted observations (including allocation and free stack headings), labels frame roles, and caps stack extraction at 64 frames. Recognized categories require a stack frame for classification. The fingerprint uses category and up to three normalized frames, falling back to the file hash without frames. Grouping is heuristic. SQLite stores only metadata when `--save` is used; raw diagnostic text is not persisted. Schema migrations are not implemented yet.
 
 ## Optional AI verification boundary
 
 ```mermaid
 flowchart LR
-    Evidence[Verified extracted evidence] --> Prompt[Bounded redacted prompt]
+    Evidence[Verified extracted evidence and stack roles] --> Prompt[Bounded redacted prompt]
+    Evidence --> Candidates[Typed candidate facts for hybrid mode]
+    Candidates --> Prompt
     Prompt --> Local[Optional local model]
     Local --> Schema[JSON Schema and Pydantic validation]
-    Schema --> References[Evidence and contradiction checks]
-    References --> Report[Claims labeled unverified]
+    Schema --> References[Exact value, role, and citation checks]
+    References --> Report[Checked typed facts and unverified summary]
     References --> Fallback[Deterministic fallback on failure]
 ```
 
-`--ai` enables this flow. The provider interface currently has a local Ollama implementation using loopback HTTP, bounded requests, and a 30-second timeout. The prompt contains at most 20 shortened evidence excerpts, including available allocation and free stack context, and applies best-effort redaction for common private values. Model output is schema checked, at least one claim must cite extracted evidence, missing-site labels must agree with recorded sections, and the structured classification must match the deterministic result. Validation does not prove free-text truth. The deterministic result remains authoritative and unchanged on all AI failures.
+`--ai` enables this flow. The provider interface currently has a local Ollama implementation using loopback HTTP, bounded requests, and a 30-second timeout. The prompt contains at most 20 shortened evidence excerpts, including available allocation and free stack context, and applies best-effort redaction for common private values. Hybrid mode also includes bounded candidate facts copied from parsed evidence; AI-only mode receives no deterministic classification or candidate facts. Model output is schema checked. Every accepted typed claim must match the exact cited observation, including a frame's role. Missing-site labels must agree with recorded sections, and the structured classification must match the deterministic result in hybrid mode. The summary remains a free-text hypothesis whose truth is not proven by these checks. The deterministic result remains authoritative and unchanged on all AI failures.
 
 ## Next phase
 

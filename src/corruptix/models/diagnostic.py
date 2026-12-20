@@ -19,14 +19,16 @@ ErrorClass = Literal[
     "alloc-dealloc-mismatch",
     "UNKNOWN",
 ]
+FrameRole = Literal["access", "free", "allocation", "other"]
 
 
 class StackFrame(BaseModel):
     """One parsed ASan frame with its source evidence ID."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal["0.2"] = "0.2"
+    schema_version: Literal["0.5"] = "0.5"
     index: int = Field(ge=0)
+    role: FrameRole
     address: str | None = None
     function: str | None = None
     location: str | None = None
@@ -38,7 +40,7 @@ class DiagnosticReport(BaseModel):
     """Structured observations parsed from one input artifact."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal["0.2"] = "0.2"
+    schema_version: Literal["0.5"] = "0.5"
     artifact_id: UUID
     raw_category: str
     access_kind: Literal["READ", "WRITE"] | None = None
@@ -61,7 +63,7 @@ class AnalysisResult(BaseModel):
     """Artifact, parsed report, and evidence-grounded finding."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal["0.2"] = "0.2"
+    schema_version: Literal["0.5"] = "0.5"
     artifact: Artifact
     report: DiagnosticReport
     finding: Finding

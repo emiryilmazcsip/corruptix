@@ -4,7 +4,7 @@ import re
 from typing import Literal, cast
 from uuid import UUID
 
-from corruptix.models.diagnostic import DiagnosticReport, StackFrame
+from corruptix.models.diagnostic import DiagnosticReport, FrameRole, StackFrame
 from corruptix.models.evidence import EvidenceItem
 
 HEADER = re.compile(r"^==\d+==ERROR: AddressSanitizer: (?P<category>[\w-]+)\b")
@@ -12,6 +12,7 @@ ACCESS = re.compile(r"^(?P<kind>READ|WRITE) of size (?P<size>\d+)\b")
 SITE_SECTION = re.compile(
     r"^(?P<kind>freed by|previously allocated by|allocated by)\b.*\bhere:$"
 )
+OTHER_SECTION = re.compile(r"^Thread T\d+ created by .*\bhere:$")
 FRAME = re.compile(
     r"^\s*#(?P<index>\d+)\s+(?P<address>0x[0-9a-fA-F]+)"
     r"(?:\s+(?P<details>.+))?$"
@@ -42,6 +43,7 @@ def parse_asan(text: str, artifact_id: UUID) -> DiagnosticReport:
     access_size = None
     frames: list[StackFrame] = []
     evidence: list[EvidenceItem] = []
+    role: FrameRole = "access"
     for number, line in enumerate(text.splitlines(), 1):
         header = HEADER.match(line)
         if not category:
@@ -76,6 +78,7 @@ def parse_asan(text: str, artifact_id: UUID) -> DiagnosticReport:
             )
         section = SITE_SECTION.match(line)
         if section:
+            role = "free" if section["kind"] == "freed by" else "allocation"
             observation = (
                 "Free stack" if section["kind"] == "freed by" else "Allocation stack"
             )
@@ -88,6 +91,8 @@ def parse_asan(text: str, artifact_id: UUID) -> DiagnosticReport:
                     excerpt=line,
                 )
             )
+        elif OTHER_SECTION.match(line):
+            role = "other"
         frame = FRAME.match(line)
         if frame and len(frames) < 64:
             function, location = _frame_details(frame["details"])
@@ -102,6 +107,7 @@ def parse_asan(text: str, artifact_id: UUID) -> DiagnosticReport:
             frames.append(
                 StackFrame(
                     index=int(frame["index"]),
+                    role=role,
                     address=frame["address"],
                     function=function,
                     location=location,

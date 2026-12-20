@@ -37,7 +37,13 @@ def _response(evidence_id: str, **changes: Any) -> str:
     data = {
         "classification": "heap-use-after-free",
         "summary": "The report records a heap use after free.",
-        "claims": [{"text": "A read was reported.", "evidence_ids": [evidence_id]}],
+        "claims": [
+            {
+                "kind": "access_kind",
+                "value": "READ",
+                "evidence_ids": [evidence_id],
+            }
+        ],
         "missing_information": ["allocation_site"],
     }
     data.update(changes)
@@ -51,7 +57,7 @@ def test_accepts_evidence_linked_local_response() -> None:
     assert checked.status == "accepted"
     assert checked.response is not None
     assert checked.model == "local-test"
-    assert checked.prompt_version == "0.4.3"
+    assert checked.prompt_version == "0.5.0"
     assert "properties" in provider.schema
     allowed = provider.schema["properties"]["missing_information"]["items"]["enum"]
     assert "access_site" not in allowed
@@ -100,7 +106,7 @@ def test_response_without_evidence_linked_claim_falls_back() -> None:
     response = _response(str(result.report.evidence[0].id), claims=[])
     checked = interpret(result, FakeProvider(response), model="local-test")
     assert checked.status == "fallback"
-    assert "AI provided no evidence-linked claim" in checked.issues
+    assert "AI response failed schema validation" in checked.issues
 
 
 def test_known_access_details_cannot_be_called_missing() -> None:
@@ -172,6 +178,13 @@ def test_overflow_does_not_request_free_site(tmp_path: Path) -> None:
         _response(
             str(result.report.evidence[1].id),
             classification="heap-buffer-overflow",
+            claims=[
+                {
+                    "kind": "access_kind",
+                    "value": "WRITE",
+                    "evidence_ids": [str(result.report.evidence[1].id)],
+                }
+            ],
             missing_information=["allocation_site", "free_site"],
         )
     )

@@ -57,10 +57,13 @@ def render_markdown(result: AnalysisResult, ai: ValidationResult | None = None) 
             rendered += "Hypothesis: " + _escape_markdown(ai.response.summary) + "\n"
             for claim in ai.response.claims:
                 references = ", ".join(str(item) for item in claim.evidence_ids)
-                label = "hypothesis" if claim.hypothesis else "AI claim"
-                if references:
-                    label += f"; evidence IDs: {references}"
-                rendered += f"\n- {_escape_markdown(claim.text)} ({label})\n"
+                label = claim.kind.replace("_", " ")
+                if claim.role:
+                    label = f"{claim.role} stack {label}"
+                rendered += (
+                    f"\n- {_escape_markdown(label)}: {_escape_markdown(claim.value)} "
+                    f"(evidence ID: {references})\n"
+                )
         else:
             rendered += "Local AI was unavailable or did not pass validation.\n"
     return rendered

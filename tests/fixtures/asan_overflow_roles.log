@@ -1,0 +1,7 @@
+==32360==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x87654321
+WRITE of size 524288 at 0x87654321 thread T0
+    #0 0x2000 in __asan_memcpy (/usr/lib/libasan.so+0x502bcb)
+    #1 0x2001 in gdcm::RAWCodec::DecodeBytes(char const*, unsigned long, char*, unsigned long) project/gdcmRAWCodec.cxx:188:14
+allocated by thread T0 here:
+    #0 0x2002 in operator new[](unsigned long) (/usr/lib/libasan.so+0x53c610)
+    #1 0x2003 in itk::ImportImageContainer<unsigned long, unsigned char>::AllocateElements(unsigned long, bool) const project/itkImportImageContainer.hxx:188:14

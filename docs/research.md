@@ -6,6 +6,10 @@ AI-mode results also record `prompt_version`. Prompt changes should be compared 
 
 Version 0.4.3 adds allocation and free stack context to the bounded prompt and requires an evidence-linked claim for an accepted response. Compare it separately from earlier prompt versions; previous accepted results with empty claims or false missing-site labels are not evidence-grounded explanations.
 
+Version 0.5.0 replaces free-form claim sentences with typed facts. Hybrid mode offers extracted candidate facts; AI-only mode still receives no deterministic label or candidate list. A typed claim is accepted only if its value, evidence line, and stack role match the parsed report. The free-text summary is explicitly a hypothesis and is not semantically verified. Compare runs across prompt versions separately.
+
+The v0.5.0 regression fixtures are synthetic, reduced examples of stack layouts observed in the public [VEdit use-after-free log](https://github.com/HaroldZ32/VEdit/blob/main/evidence/search-uaf/02-before-red-asan.log) and [SimpleITK heap-overflow log](https://github.com/sdnewhop/dicom/blob/master/reports/SimpleITK/data/heap-buffer-overflow-asan.log). Tests also run against downloaded full logs during development, but those third-party files are not stored in this repository.
+
 The included development and held-out reports are **synthetic educational fixtures**. They verify the benchmark workflow and do not support claims about model reliability. For an academic study, establish independently labeled reports, freeze the held-out manifest before tuning, record the model's exact local identifier and quantization, and repeat runs under fixed hardware and model settings.
 
 ## Modes
@@ -21,8 +25,8 @@ The included development and held-out reports are **synthetic educational fixtur
 - Accuracy, macro precision, macro recall, and macro F1 use the union of expected and predicted classes across all repetitions. Undefined per-class precision or recall is counted as zero.
 - AI-only fallback predicts `UNKNOWN` for the overall workflow. Its regular accuracy therefore includes fallback behavior. `accepted_only_accuracy` scores accepted model responses only and is null if all responses fall back. `ai_fallback_rate`, `failure_reason_counts`, and per-run `ai_issues` expose validation and connection failures.
 - Abstention rate counts `UNKNOWN` predictions. An AI-only fallback is an abstention.
-- Evidence reference validity is the fraction of accepted AI claim references that match extracted evidence IDs; it is null when no references were accepted. This checks references, not semantic support.
-- Unsupported claim rate remains null until human claim-support annotations exist. It is not inferred from structural validation.
+- Evidence reference validity is the fraction of accepted typed AI claim references that match extracted evidence IDs; it is null when no references were accepted. Accepted typed claims also pass exact value and role checks. This metric does not establish the truth of the free-text summary.
+- Unsupported claim rate remains null until human claim-support annotations exist. It is not inferred from structural validation. `research/claim_annotations.schema.json` defines a review record with an artifact hash, model and prompt version, exact claim, cited IDs, reviewer, label (`supported`, `unsupported`, or `unclear`), and rationale. `research/claim_annotations.template.json` contains no completed reviews. Obtain independent human review before scoring and keep development and held-out annotations separate.
 - Mean latency includes local ingestion, parsing, and any inference call. CPU seconds are process CPU time for the experiment. Maximum observed RSS is sampled before and after cases and is not a continuous peak.
 - Dedup pair accuracy compares fingerprint equality with labeled cluster equality across case pairs. It is null without at least two cluster-labeled cases.
 - Repeated-run consistency is the average per-case fraction matching its most frequent prediction. It is null for one repetition.
