@@ -1,4 +1,4 @@
-# v0.6.0 architecture
+# v0.7.0 architecture
 
 The CLI calls reusable application services. It does not read diagnostic files directly. Future API and dashboard interfaces should use the same services.
 
@@ -11,6 +11,10 @@ flowchart LR
     Core --> Classifier[Deterministic classification]
     CLI --> Reporting[JSON and Markdown reporting]
     CLI --> Review[Source-linked AI review packet]
+    CLI --> Fuzz[Opt-in local libFuzzer runner]
+    Fuzz --> Copy[Copied seed corpus]
+    Fuzz --> Core
+    CLI --> Coverage[LLVM export JSON analysis]
     CLI --> AI[Optional local AI validation]
     CLI --> Storage[Optional SQLite metadata history]
     Storage --> Dedup[Fingerprint grouping]
@@ -79,6 +83,24 @@ flowchart TD
 ```
 
 The parser reads the first ASan error in a file, records exact source lines for extracted observations (including allocation and free stack headings), labels frame roles, and caps stack extraction at 64 frames. Recognized categories require a stack frame for classification. The fingerprint uses category and up to three normalized frames, falling back to the file hash without frames. Grouping is heuristic. SQLite stores only metadata when `--save` is used; raw diagnostic text is not persisted. Schema migrations are not implemented yet.
+
+## Opt-in fuzzing and coverage
+
+```mermaid
+flowchart LR
+    Target[Explicit trusted libFuzzer target] --> Runner[Bounded local runner]
+    Seeds[Existing seed files] --> Copy[New working corpus]
+    Copy --> Runner
+    Runner --> Log[Bounded local fuzz log]
+    Runner --> Crashes[Local crash inputs]
+    Log --> Core[Existing ASan analysis service]
+    Runner --> Profiles[Optional LLVM raw profiles]
+    Profiles --> LLVM[External llvm-profdata and llvm-cov]
+    LLVM --> JSON[Existing coverage export JSON]
+    JSON --> Coverage[Read-only coverage analysis]
+```
+
+The runner uses a subprocess argument list without a shell, executes only a target named by the user, and never runs crash inputs. It caps the duration, copies the flat seed corpus, and creates a new output directory. This is not a container or a hard operating-system memory sandbox. The coverage importer validates a bounded LLVM export and computes line and branch percentages; it does not run `llvm-cov` itself. See [fuzzing and coverage](fuzzing.md).
 
 ## Optional AI verification boundary
 

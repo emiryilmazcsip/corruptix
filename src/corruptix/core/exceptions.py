@@ -25,3 +25,7 @@ class MalformedDiagnosticError(CorruptixError):
     """A recognized diagnostic report is malformed."""
 
     exit_code = 4
+
+
+class FuzzRunError(CorruptixError):
+    """A user-selected local fuzz run could not start safely."""

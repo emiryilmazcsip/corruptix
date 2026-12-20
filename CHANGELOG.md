@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Add an opt-in, single-target local libFuzzer runner with copied seed inputs, run limits, bounded output, crash artifact hashes, and ASan log triage.
+- Add read-only analysis of `llvm-cov export` JSON for source-line and available branch coverage.
+- Add a safe educational C++ harness and document Linux, WSL2, and Windows PowerShell workflows.
+- Keep real-dataset model benchmarking and full LLVM toolchain validation outstanding.
+
 ## 0.6.0
 
 - Add `analyze --ai --review-json` to join accepted typed claims to cited source lines in one local run, with bounded, best-effort redacted excerpts.

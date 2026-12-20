@@ -42,6 +42,15 @@
 - [ ] Collect independent claim-support annotations and measure semantic unsupported-claim rate.
 - [ ] Repeat deterministic, AI-only, and hybrid experiments on the real dataset and report measured results with hardware, model, and prompt versions.
 
+## v0.7.0 — Local fuzzing and coverage foundation
+
+- [x] Run one explicitly selected trusted libFuzzer target with bounded arguments, a fresh local run directory, and a copied seed corpus.
+- [x] Capture bounded target output and crash artifacts, and route ASan text through existing triage services.
+- [x] Read existing LLVM coverage JSON and report source-line and available branch coverage without executing imported reports.
+- [x] Include an educational C++ harness and cross-platform Python subprocess and coverage-parser tests.
+- [ ] Validate the full Clang/libFuzzer/llvm-cov workflow on WSL2 and a compatible native Windows LLVM installation.
+- [ ] Add coverage comparison across runs after real-toolchain behavior is confirmed.
+
 ## Later research milestones
 
 - Add UBSan and GDB transcript parsers, then shared-service local API and dashboard.

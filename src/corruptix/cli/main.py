@@ -9,6 +9,7 @@ from typing import Annotated
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from corruptix import __version__
@@ -19,13 +20,15 @@ from corruptix.core.analysis import analyze_report
 from corruptix.core.config import AppConfig
 from corruptix.core.exceptions import CorruptixError
 from corruptix.core.logging import configure_logging
+from corruptix.coverage.llvm import analyze_llvm_coverage
+from corruptix.fuzzing.libfuzzer import FuzzSettings, run_libfuzzer
 from corruptix.reporting.markdown import render_markdown
 from corruptix.reporting.review import build_review_packet
 from corruptix.research.benchmark import run_benchmark
 from corruptix.storage.history import list_clusters, list_history, save_result
 
 app = typer.Typer(
-    help="From crash to cause. Analyze existing memory diagnostic reports locally.",
+    help="From crash to cause. Fuzz trusted local targets and triage diagnostics.",
     no_args_is_help=True,
     add_completion=False,
 )
@@ -63,7 +66,7 @@ def doctor(
         bool, typer.Option("--json", help="Emit machine-readable JSON")
     ] = False,
 ) -> None:
-    """Show local runtime readiness; Ollama is optional."""
+    """Show local runtime readiness; Ollama and LLVM tools are optional."""
     try:
         config = AppConfig.from_env()
     except CorruptixError as error:
@@ -73,6 +76,9 @@ def doctor(
         "python_version": platform.python_version(),
         "max_artifact_bytes": config.max_artifact_bytes,
         "ollama_available": shutil.which("ollama") is not None,
+        "clang_available": shutil.which("clang++") is not None,
+        "llvm_profdata_available": shutil.which("llvm-profdata") is not None,
+        "llvm_cov_available": shutil.which("llvm-cov") is not None,
         "status": "ready",
     }
     if json_output:
@@ -217,6 +223,97 @@ def dedup(
         for item in clusters:
             table.add_row(item.fingerprint, item.classification, str(item.count))
         console.print(table)
+
+
+@app.command()
+def coverage(
+    path: Annotated[Path, typer.Argument(help="Existing llvm-cov export JSON")],
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Summarize source coverage from an existing local LLVM export."""
+    try:
+        result = analyze_llvm_coverage(path)
+    except CorruptixError as error:
+        _fail(error, json_output=json_output)
+    if json_output:
+        typer.echo(result.model_dump_json())
+        return
+    table = Table(title="LLVM source coverage")
+    table.add_column("Field")
+    table.add_column("Value")
+    table.add_row("lines", f"{result.lines_covered}/{result.lines_total}")
+    table.add_row("line coverage", str(result.line_percent))
+    if result.branches_total is not None:
+        table.add_row("branches", f"{result.branches_covered}/{result.branches_total}")
+        table.add_row("branch coverage", str(result.branch_percent))
+    table.add_row("source files", str(len(result.files)))
+    console.print(table)
+    if result.files:
+        files = Table(title="Lowest line coverage")
+        files.add_column("File")
+        files.add_column("Covered lines")
+        files.add_column("Percent")
+        for item in result.files[:10]:
+            files.add_row(
+                escape(item.name),
+                f"{item.lines_covered}/{item.lines_total}",
+                "n/a" if item.line_percent is None else str(item.line_percent),
+            )
+        console.print(files)
+
+
+@app.command()
+def fuzz(
+    target: Annotated[Path, typer.Argument(help="Trusted local libFuzzer executable")],
+    corpus: Annotated[Path, typer.Argument(help="Existing flat seed corpus")],
+    output: Annotated[Path, typer.Option("--output", help="New run directory")],
+    seconds: Annotated[int, typer.Option("--seconds", help="Run duration limit")] = 30,
+    input_timeout: Annotated[
+        int, typer.Option("--input-timeout", help="Seconds per input")
+    ] = 5,
+    rss_limit_mb: Annotated[
+        int, typer.Option("--rss-limit-mb", help="libFuzzer RSS limit")
+    ] = 1024,
+    max_len: Annotated[
+        int, typer.Option("--max-len", help="Maximum input bytes")
+    ] = 4096,
+    target_arg: Annotated[
+        list[str] | None, typer.Option("--target-arg", help="Target argument")
+    ] = None,
+    json_output: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    """Run one explicitly selected trusted target on a copied seed corpus."""
+    try:
+        result = run_libfuzzer(
+            target,
+            corpus,
+            output,
+            settings=FuzzSettings(
+                seconds=seconds,
+                input_timeout=input_timeout,
+                rss_limit_mb=rss_limit_mb,
+                max_len=max_len,
+            ),
+            target_args=tuple(target_arg or ()),
+        )
+    except CorruptixError as error:
+        _fail(error, json_output=json_output)
+    if json_output:
+        typer.echo(result.model_dump_json())
+        return
+    table = Table(title="Local libFuzzer run")
+    table.add_column("Field")
+    table.add_column("Value")
+    for label, value in (
+        ("status", result.status),
+        ("exit code", result.exit_code),
+        ("seed count", result.seed_count),
+        ("crash artifacts", len(result.crash_artifacts)),
+        ("classification", result.classification or "UNKNOWN"),
+        ("log", result.log_path),
+    ):
+        table.add_row(label, escape(str(value)))
+    console.print(table)
 
 
 @app.command()

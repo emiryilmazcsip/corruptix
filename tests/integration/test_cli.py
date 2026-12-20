@@ -1,6 +1,7 @@
 """CLI behavior through Typer's command runner."""
 
 import json
+import sys
 from pathlib import Path
 
 from pytest import MonkeyPatch
@@ -16,7 +17,7 @@ def test_help_and_version() -> None:
     assert runner.invoke(app, ["--help"]).exit_code == 0
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "0.6.0" in result.stdout
+    assert "0.7.0" in result.stdout
 
 
 def test_doctor_without_ollama(monkeypatch: MonkeyPatch) -> None:
@@ -26,6 +27,8 @@ def test_doctor_without_ollama(monkeypatch: MonkeyPatch) -> None:
     data = json.loads(result.stdout)
     assert data["status"] == "ready"
     assert data["ollama_available"] is False
+    assert data["clang_available"] is False
+    assert data["llvm_cov_available"] is False
 
 
 def test_analyze_json() -> None:
@@ -139,3 +142,80 @@ def test_review_json_preserves_fallback(monkeypatch: MonkeyPatch) -> None:
     assert packet["ai_status"] == "fallback"
     assert packet["claims"] == []
     assert packet["ai_issues"] == ["Invalid local Ollama URL"]
+
+
+def test_coverage_cli_reads_llvm_export(tmp_path: Path) -> None:
+    path = tmp_path / "coverage.json"
+    path.write_text(
+        json.dumps(
+            {
+                "type": "llvm.coverage.json.export",
+                "version": "2.0.1",
+                "data": [
+                    {
+                        "files": [
+                            {
+                                "filename": "/home/user/src/parser.cpp",
+                                "summary": {"lines": {"count": 10, "covered": 7}},
+                            }
+                        ],
+                        "totals": {"lines": {"count": 10, "covered": 7}},
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    response = runner.invoke(app, ["coverage", str(path), "--json"])
+    assert response.exit_code == 0
+    data = json.loads(response.stdout)
+    assert data["line_percent"] == 70.0
+    assert data["files"][0]["name"] == "parser.cpp"
+    assert "/home/user" not in response.stdout
+
+
+def test_fuzz_cli_rejects_missing_target(tmp_path: Path) -> None:
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "seed").write_bytes(b"seed")
+    response = runner.invoke(
+        app,
+        [
+            "fuzz",
+            str(tmp_path / "missing"),
+            str(corpus),
+            "--output",
+            str(tmp_path / "run"),
+            "--json",
+        ],
+    )
+    assert response.exit_code == 2
+    assert json.loads(response.stdout)["exit_code"] == 2
+    assert not (tmp_path / "run").exists()
+
+
+def test_fuzz_cli_runs_explicit_local_target(tmp_path: Path) -> None:
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "seed").write_bytes(b"seed")
+    output = tmp_path / "run"
+    response = runner.invoke(
+        app,
+        [
+            "fuzz",
+            str(Path(sys.executable).resolve()),
+            str(corpus),
+            "--output",
+            str(output),
+            "--seconds",
+            "1",
+            "--target-arg=-c",
+            "--target-arg=print('done')",
+            "--json",
+        ],
+    )
+    assert response.exit_code == 0
+    data = json.loads(response.stdout)
+    assert data["status"] == "completed"
+    assert data["seed_count"] == 1
+    assert (output / "fuzz.log").read_text() == "done\n"

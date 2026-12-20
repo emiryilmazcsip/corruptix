@@ -1,6 +1,6 @@
 [project]
 name = "corruptix"
-version = "0.6.0"
+version = "0.7.0"
 description = "Local-first memory diagnostic report analysis"
 readme = "README.md"
 authors = [{ name = "Emir T. Yilmaz" }]

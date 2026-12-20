@@ -2,7 +2,7 @@
 
 **From crash to cause.**
 
-Corruptix is an open-source, local-first framework for analyzing existing memory diagnostic reports. v0.6.0 parses common AddressSanitizer reports, links observations to source lines, classifies recognized error categories, groups repeated saved analyses, offers optional local Ollama interpretation, creates compact claim review packets, and runs reproducible local benchmarks.
+Corruptix is an open-source, local-first framework for local fuzzing and analysis of existing memory diagnostic reports. v0.7.0 adds an opt-in libFuzzer runner for a trusted target and read-only LLVM coverage analysis to the existing AddressSanitizer crash triage, optional Ollama interpretation, and research benchmark workflow.
 
 Author: Emir T. Yilmaz.
 
@@ -31,6 +31,8 @@ uv run corruptix history --json
 uv run corruptix dedup --json
 uv run corruptix analyze examples/diagnostic_reports/sample.log --ai --json
 uv run corruptix analyze examples/diagnostic_reports/sample.log --ai --review-json
+uv run corruptix fuzz --help
+uv run corruptix coverage --help
 uv run corruptix benchmark benchmarks/datasets/manifest.json --config benchmarks/experiments/deterministic-development.json --json
 ```
 
@@ -51,6 +53,8 @@ uv run corruptix history --json
 uv run corruptix dedup --json
 uv run corruptix analyze .\examples\diagnostic_reports\sample.log --ai --json
 uv run corruptix analyze .\examples\diagnostic_reports\sample.log --ai --review-json
+uv run corruptix fuzz --help
+uv run corruptix coverage --help
 uv run corruptix benchmark .\benchmarks\datasets\manifest.json --config .\benchmarks\experiments\deterministic-development.json --json
 ```
 
@@ -63,6 +67,10 @@ Analysis is deterministic. A recognized ASan category needs at least one stack f
 AI is disabled unless `--ai` is passed. Install and provision Ollama separately, then select a local model with `--model` (default: `qwen2.5-coder:7b`). `CORRUPTIX_OLLAMA_URL` can point to a loopback HTTP Ollama port (default: `http://127.0.0.1:11434`); nonlocal URLs are rejected. Corruptix sends a bounded, redacted subset of extracted evidence to local Ollama using basic JSON mode with a 120-second inactivity timeout. Redaction is best effort. Since v0.5.0, AI claims use typed facts (`kind`, `value`, optional stack `role`, and one evidence ID); accepted claims must exactly match the cited parsed fact. Corruptix always labels the free-text summary as an unverified hypothesis, regardless of any model-supplied label, and the summary cannot change deterministic findings. Missing Ollama, timeouts, malformed JSON, incorrect citations, or contradictory facts produce an `ai.status` of `fallback` while the deterministic report succeeds. The `doctor` Ollama check detects the executable on PATH, not model or server readiness.
 
 `analyze FILE --ai --review-json` emits a compact JSON packet with each accepted claim beside its cited source line. It also includes the model, prompt version, status, issues, and unverified summary. The packet uses the artifact hash rather than an absolute source path; excerpts receive best-effort redaction. Review the output for private data before sharing it. A fallback has no accepted claims. Evidence IDs change on each run, while the artifact hash and source line identify the cited observation. See the [two-report smoke review](research/real_report_review.md) for observed Qwen output and its limits.
+
+`fuzz TARGET CORPUS --output NEW_DIR` runs one explicitly selected trusted libFuzzer executable on a **copy** of a small seed corpus. It saves bounded output, crash inputs, and any LLVM profile data locally; an ASan crash in the log is passed to the existing triage service. `coverage EXPORT.json --json` reads an existing `llvm-cov export` file and reports source-line and available branch percentages. Both commands have bounded inputs and no cloud dependency. See [local fuzzing and coverage](docs/fuzzing.md) for prerequisites, build commands, limits, and Windows/WSL examples. Research benchmarking on a real labeled dataset remains future work.
+
+`doctor` reports whether `clang++`, `llvm-profdata`, and `llvm-cov` are on PATH, but it does not verify that a native toolchain supports libFuzzer, ASan, and coverage instrumentation together. The executable must be installed separately. The current cloud development environment lacks Clang and LLVM coverage tools, so a real instrumented target has not yet been run here.
 
 `benchmark` reads a versioned manifest of labeled reports and an experiment config. The included configs cover deterministic development, AI-only development, and hybrid held-out runs. AI-only mode withholds the deterministic classification from the prompt; hybrid mode keeps it authoritative. Reports are computed when the command runs. The included synthetic fixtures test the pipeline and are not evidence of model accuracy. See [research methodology](docs/research.md) for metric definitions and limitations.
 

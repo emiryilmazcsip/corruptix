@@ -18,6 +18,8 @@ The v0.5.0 regression fixtures are synthetic, reduced examples of stack layouts 
 
 Version 0.6.0 adds `analyze FILE --ai --review-json` to join accepted typed claims with the cited line and excerpt from the same run. This packet is for human review, not a score or annotation. A [preliminary review of two public full reports](../research/real_report_review.md) records observed Windows Qwen output and semantic limitations. Independently reviewed labels and held-out real-report measurements remain outstanding.
 
+Version 0.7.0 adds local libFuzzer run orchestration and read-only LLVM source coverage summaries. Source coverage percentages characterize one instrumented target run and must not be reported as classification accuracy or AI evidence support. The new commands do not change the existing synthetic benchmark dataset or produce research measurements by themselves.
+
 The included development and held-out reports are **synthetic educational fixtures**. They verify the benchmark workflow and do not support claims about model reliability. For an academic study, establish independently labeled reports, freeze the held-out manifest before tuning, record the model's exact local identifier and quantization, and repeat runs under fixed hardware and model settings.
 
 ## Modes
