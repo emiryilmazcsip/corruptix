@@ -5,6 +5,7 @@ import re
 from typing import Any
 
 from pydantic import ValidationError
+from pydantic_core import ErrorDetails
 
 from corruptix.ai.claims import candidate_claims, claim_issue
 from corruptix.ai.models import AIResponse, ValidationResult
@@ -13,7 +14,7 @@ from corruptix.ai.redaction import redact
 from corruptix.models.diagnostic import AnalysisResult
 from corruptix.models.evidence import EvidenceItem
 
-PROMPT_VERSION = "0.5.1"
+PROMPT_VERSION = "0.5.2"
 SITE_SECTIONS = {"Allocation stack", "Free stack"}
 ALLOCATION_CLASSES = {
     "heap-use-after-free",
@@ -152,11 +153,16 @@ def build_prompt(result: AnalysisResult, *, include_classification: bool = True)
         "stack; it does not prove that function directly performed the access. "
         "Put any unverified explanation only in summary, which is a hypothesis. "
         "Keep summary to one sentence under 40 words. "
-        "For missing_information use only the schema's category IDs and only "
+        "For missing_information use only allowed_missing_information and only "
         "when the corresponding detail is absent from the original report. "
         "Identify missing information. Do not assess "
         "exploitability, severity, CVE eligibility, or security impact. "
-        "Return only JSON matching the supplied schema.\n"
+        "Return only a JSON object with classification, summary, "
+        "summary_hypothesis, claims, and missing_information. "
+        "summary_hypothesis must be true. Each claim needs kind, value, "
+        "evidence_ids, and role only for a frame claim. An access_size "
+        "value must be an integer, not a string. "
+        "missing_information must be an array of allowed labels.\n"
         + json.dumps(facts, ensure_ascii=True)
     )
 
@@ -216,8 +222,7 @@ def interpret(
         return ValidationResult(status="fallback", model=model, issues=[str(exc)])
     except ValidationError as exc:
         details = [
-            f"{'.'.join(str(part) for part in error['loc']) or 'JSON'}: {error['type']}"
-            for error in exc.errors(include_input=False)[:3]
+            _safe_schema_issue(error) for error in exc.errors(include_input=False)[:3]
         ]
         return ValidationResult(
             status="fallback",
@@ -239,3 +244,35 @@ def _response_schema(result: AnalysisResult) -> dict[str, Any]:
         result
     )
     return schema
+
+
+def _safe_schema_issue(error: ErrorDetails) -> str:
+    """Report the failed rule without echoing untrusted model output."""
+    known_fields = {
+        "schema_version",
+        "classification",
+        "summary",
+        "summary_hypothesis",
+        "claims",
+        "missing_information",
+        "kind",
+        "value",
+        "role",
+        "evidence_ids",
+    }
+    location = (
+        ".".join(
+            str(part) if isinstance(part, int) or part in known_fields else "field"
+            for part in error["loc"]
+        )
+        or "JSON"
+    )
+    reason = str(error["msg"])
+    safe_reasons = {
+        "Value error, frame claims require a role; other claims forbid it",
+        "Value error, access_size requires an integer value",
+        "Value error, this claim requires a string value",
+        "Value error, claim value is too long",
+    }
+    suffix = f": {reason}" if reason in safe_reasons else ""
+    return f"{location}: {error['type']}{suffix}"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.2
+
+- Ask Ollama for a simple JSON object to avoid a complex generation grammar; keep full Pydantic and evidence validation after inference.
+- Raise the local model inactivity timeout from 30 to 120 seconds.
+- Include bounded, input-free validation messages so a rejected claim identifies the rule it violated.
+
 ## 0.5.1
 
 - Shorten AI prompts and limit responses to three typed claims after real Qwen runs reached the previous output-token cap.

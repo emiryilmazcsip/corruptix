@@ -64,6 +64,6 @@ class ValidationResult(BaseModel):
     schema_version: Literal["0.5"] = "0.5"
     status: Literal["accepted", "fallback"]
     model: str = Field(min_length=1, max_length=100)
-    prompt_version: Literal["0.5.1"] = "0.5.1"
+    prompt_version: Literal["0.5.2"] = "0.5.2"
     response: AIResponse | None = None
     issues: list[str] = Field(default_factory=list)

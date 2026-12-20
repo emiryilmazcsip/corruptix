@@ -57,7 +57,7 @@ def test_accepts_evidence_linked_local_response() -> None:
     assert checked.status == "accepted"
     assert checked.response is not None
     assert checked.model == "local-test"
-    assert checked.prompt_version == "0.5.1"
+    assert checked.prompt_version == "0.5.2"
     assert "properties" in provider.schema
     allowed = provider.schema["properties"]["missing_information"]["items"]["enum"]
     assert "access_site" not in allowed
@@ -115,6 +115,26 @@ def test_invalid_json_reports_safe_error_type() -> None:
     assert checked.status == "fallback"
     assert "JSON: json_invalid" in checked.issues
     assert all("claims" not in issue for issue in checked.issues)
+
+
+def test_wrong_access_size_explains_rule_without_echoing_value() -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    response = _response(
+        str(result.report.evidence[1].id),
+        claims=[
+            {
+                "kind": "access_size",
+                "value": "not-an-integer-person@example.com",
+                "evidence_ids": [str(result.report.evidence[1].id)],
+            }
+        ],
+    )
+    checked = interpret(result, FakeProvider(response), model="local-test")
+    assert checked.status == "fallback"
+    assert any(
+        "access_size requires an integer value" in issue for issue in checked.issues
+    )
+    assert all("person@example.com" not in issue for issue in checked.issues)
 
 
 def test_known_access_details_cannot_be_called_missing() -> None:
@@ -251,18 +271,35 @@ def test_ollama_request_uses_structured_local_api(monkeypatch: MonkeyPatch) -> N
         body = json.loads(request.content)
         assert body["stream"] is False
         assert body["model"] == "local-test"
-        assert body["format"] == {"type": "object"}
+        assert body["format"] == "json"
         assert body["options"]["num_predict"] == 768
         assert "tools" not in body
         return httpx.Response(200, json={"response": "{}"})
 
     def client_factory(**kwargs: Any) -> httpx.Client:
         assert kwargs["trust_env"] is False
+        assert kwargs["timeout"] == 120
         return original_client(transport=httpx.MockTransport(handle), **kwargs)
 
     monkeypatch.setattr("corruptix.ai.provider.httpx.Client", client_factory)
     provider = OllamaProvider()
     answer = provider.generate(
-        model="local-test", prompt="evidence", schema={"type": "object"}
+        model="local-test",
+        prompt="evidence",
+        schema={"type": "object", "properties": {"claims": {"type": "array"}}},
     )
     assert answer == "{}"
+
+
+def test_ollama_timeout_raises_safe_provider_error(monkeypatch: MonkeyPatch) -> None:
+    original_client = httpx.Client
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("simulated slow local model", request=request)
+
+    def client_factory(**kwargs: Any) -> httpx.Client:
+        return original_client(transport=httpx.MockTransport(handle), **kwargs)
+
+    monkeypatch.setattr("corruptix.ai.provider.httpx.Client", client_factory)
+    with pytest.raises(AIProviderError, match="Local Ollama request timed out"):
+        OllamaProvider().generate(model="local-test", prompt="evidence", schema={})

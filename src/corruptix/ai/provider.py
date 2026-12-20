@@ -22,7 +22,7 @@ class AIProvider(Protocol):
 class OllamaProvider:
     """Call only a loopback Ollama HTTP endpoint without tools or file access."""
 
-    def __init__(self, base_url: str = "http://127.0.0.1:11434", timeout: float = 30):
+    def __init__(self, base_url: str = "http://127.0.0.1:11434", timeout: float = 120):
         parts = urlsplit(base_url)
         if (
             parts.scheme != "http"
@@ -39,11 +39,13 @@ class OllamaProvider:
         self.timeout = timeout
 
     def generate(self, *, model: str, prompt: str, schema: dict[str, Any]) -> str:
-        """Request structured, bounded, nonstreaming local inference."""
+        """Request bounded JSON; the caller validates the full response schema."""
         payload = {
             "model": model,
             "prompt": prompt,
-            "format": schema,
+            # Nested schema grammars can stall small local models. Request basic
+            # JSON mode and validate the supplied full schema after inference.
+            "format": "json",
             "stream": False,
             "options": {"temperature": 0, "num_predict": 768},
         }
