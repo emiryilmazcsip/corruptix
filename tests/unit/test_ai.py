@@ -57,7 +57,7 @@ def test_accepts_evidence_linked_local_response() -> None:
     assert checked.status == "accepted"
     assert checked.response is not None
     assert checked.model == "local-test"
-    assert checked.prompt_version == "0.5.2"
+    assert checked.prompt_version == "0.5.3"
     assert "properties" in provider.schema
     allowed = provider.schema["properties"]["missing_information"]["items"]["enum"]
     assert "access_site" not in allowed
@@ -74,6 +74,26 @@ def test_accepted_text_is_redacted() -> None:
     assert checked.status == "accepted"
     assert checked.response is not None
     assert "person@example.com" not in checked.response.summary
+
+
+@pytest.mark.parametrize("model_label", [False, "false", None])
+def test_model_cannot_mark_summary_as_verified(model_label: Any) -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    answer = _response(
+        str(result.report.evidence[1].id), summary_hypothesis=model_label
+    )
+    checked = interpret(result, FakeProvider(answer), model="local-test")
+    assert checked.status == "accepted"
+    assert checked.response is not None
+    assert checked.response.summary_hypothesis is True
+
+
+def test_summary_label_does_not_bypass_claim_validation() -> None:
+    result = analyze_report(SAMPLE, AppConfig())
+    answer = _response(str(uuid4()), summary_hypothesis=False)
+    checked = interpret(result, FakeProvider(answer), model="local-test")
+    assert checked.status == "fallback"
+    assert checked.response is None
 
 
 @pytest.mark.parametrize(

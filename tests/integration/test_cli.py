@@ -16,7 +16,7 @@ def test_help_and_version() -> None:
     assert runner.invoke(app, ["--help"]).exit_code == 0
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "0.5.2" in result.stdout
+    assert "0.5.3" in result.stdout
 
 
 def test_doctor_without_ollama(monkeypatch: MonkeyPatch) -> None:
@@ -92,6 +92,7 @@ def test_ai_cli_accepts_checked_local_response(monkeypatch: MonkeyPatch) -> None
                 {
                     "classification": facts["classification"],
                     "summary": "The report includes a read.",
+                    "summary_hypothesis": False,
                     "claims": [
                         {
                             "kind": "access_kind",

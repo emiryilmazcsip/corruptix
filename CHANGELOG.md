@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.3
+
+- Treat the summary hypothesis marker as an application-owned label, so a model-supplied false or null value cannot imply a verified explanation or force a fallback by itself.
+- Keep all typed claim, citation, classification, and missing-information checks unchanged.
+
 ## 0.5.2
 
 - Ask Ollama for a simple JSON object to avoid a complex generation grammar; keep full Pydantic and evidence validation after inference.

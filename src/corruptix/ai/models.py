@@ -1,6 +1,6 @@
 """Strict structured AI output and validation models."""
 
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr, model_validator
@@ -56,6 +56,14 @@ class AIResponse(BaseModel):
     claims: list[AIClaim] = Field(min_length=1, max_length=3)
     missing_information: list[MissingKind] = Field(default_factory=list, max_length=8)
 
+    @model_validator(mode="before")
+    @classmethod
+    def label_summary_as_hypothesis(cls, data: Any) -> Any:
+        """Own the summary label even if a model outputs a different value."""
+        if isinstance(data, dict):
+            return {**data, "summary_hypothesis": True}
+        return data
+
 
 class ValidationResult(BaseModel):
     """Outcome of verifying one optional AI response."""
@@ -64,6 +72,6 @@ class ValidationResult(BaseModel):
     schema_version: Literal["0.5"] = "0.5"
     status: Literal["accepted", "fallback"]
     model: str = Field(min_length=1, max_length=100)
-    prompt_version: Literal["0.5.2"] = "0.5.2"
+    prompt_version: Literal["0.5.3"] = "0.5.3"
     response: AIResponse | None = None
     issues: list[str] = Field(default_factory=list)

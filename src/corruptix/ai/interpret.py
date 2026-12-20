@@ -14,7 +14,7 @@ from corruptix.ai.redaction import redact
 from corruptix.models.diagnostic import AnalysisResult
 from corruptix.models.evidence import EvidenceItem
 
-PROMPT_VERSION = "0.5.2"
+PROMPT_VERSION = "0.5.3"
 SITE_SECTIONS = {"Allocation stack", "Free stack"}
 ALLOCATION_CLASSES = {
     "heap-use-after-free",
@@ -158,8 +158,8 @@ def build_prompt(result: AnalysisResult, *, include_classification: bool = True)
         "Identify missing information. Do not assess "
         "exploitability, severity, CVE eligibility, or security impact. "
         "Return only a JSON object with classification, summary, "
-        "summary_hypothesis, claims, and missing_information. "
-        "summary_hypothesis must be true. Each claim needs kind, value, "
+        "claims, and missing_information. Corruptix labels every summary "
+        "as an unverified hypothesis. Each claim needs kind, value, "
         "evidence_ids, and role only for a frame claim. An access_size "
         "value must be an integer, not a string. "
         "missing_information must be an array of allowed labels.\n"
