@@ -2,9 +2,15 @@
 
 **From crash to cause.**
 
-Corruptix is an open-source, local-first framework for local fuzzing and analysis of existing memory diagnostic reports. v0.7.0 adds an opt-in libFuzzer runner for a trusted target and read-only LLVM coverage analysis to the existing AddressSanitizer crash triage, optional Ollama interpretation, and research benchmark workflow.
+Corruptix is an open-source, local-first framework for local fuzzing and analysis of existing memory diagnostic reports. v0.8.0 adds a red interactive terminal menu to the libFuzzer runner, LLVM coverage analysis, AddressSanitizer crash triage, optional Ollama interpretation, and research benchmark workflow.
 
 Author: Emir T. Yilmaz.
+
+## Interactive terminal menu
+
+Run `uv run corruptix` in PowerShell, Windows Terminal, Linux, or WSL2 to open a red CORRUPTIX welcome screen. Enter an option number and press Enter to analyze a report, use local AI, run a trusted fuzz target, read coverage, check setup, view history or duplicate groups, or run a benchmark. Enter file paths when prompted; paths with spaces are supported, including pasted quoted paths. A blank path returns to the menu. Press `0` or Ctrl+C to exit. Fuzzing requires confirmation before the selected executable runs.
+
+`uv run corruptix menu` explicitly opens the same menu. Standard commands and `--help`, `--version`, and JSON output work directly. When input or output is redirected, running without a command shows help and does not prompt. Colors follow terminal capabilities and `NO_COLOR`. On a narrow terminal the banner becomes a compact CORRUPTIX title.
 
 ## Requirements
 

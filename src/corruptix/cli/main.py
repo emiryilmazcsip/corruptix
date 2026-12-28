@@ -16,6 +16,7 @@ from corruptix import __version__
 from corruptix.ai.interpret import interpret
 from corruptix.ai.models import ValidationResult
 from corruptix.ai.provider import OllamaProvider
+from corruptix.cli.menu import interactive_terminal, run_menu
 from corruptix.core.analysis import analyze_report
 from corruptix.core.config import AppConfig
 from corruptix.core.exceptions import CorruptixError
@@ -29,7 +30,7 @@ from corruptix.storage.history import list_clusters, list_history, save_result
 
 app = typer.Typer(
     help="From crash to cause. Fuzz trusted local targets and triage diagnostics.",
-    no_args_is_help=True,
+    no_args_is_help=False,
     add_completion=False,
 )
 console = Console()
@@ -46,6 +47,7 @@ def _fail(error: CorruptixError, *, json_output: bool) -> None:
 
 @app.callback(invoke_without_command=True)
 def main(
+    ctx: typer.Context,
     version: Annotated[
         bool, typer.Option("--version", help="Show version and exit", is_eager=True)
     ] = False,
@@ -58,6 +60,29 @@ def main(
         typer.echo(f"corruptix {__version__}")
         raise typer.Exit()
     configure_logging(verbose=verbose)
+    if ctx.invoked_subcommand is None:
+        if interactive_terminal():
+            menu()
+        else:
+            typer.echo(ctx.get_help())
+
+
+@app.command()
+def menu() -> None:
+    """Open the interactive red terminal menu."""
+    if not interactive_terminal():
+        error_console.print(
+            "Menu requires an interactive terminal. Use --help for commands."
+        )
+        raise typer.Exit(2)
+
+    def execute(args: list[str]) -> None:
+        try:
+            app(args=args, standalone_mode=False)
+        except typer.Exit:
+            pass
+
+    run_menu(console, execute)
 
 
 @app.command()

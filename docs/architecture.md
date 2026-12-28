@@ -1,6 +1,8 @@
-# v0.7.0 architecture
+# v0.8.0 architecture
 
 The CLI calls reusable application services. It does not read diagnostic files directly. Future API and dashboard interfaces should use the same services.
+
+The interactive numbered menu is a CLI presentation component. On a TTY, startup without a command opens the red welcome screen; redirected input/output receives ordinary help. Menu actions dispatch argument lists through the same Typer commands without a shell, preserving the existing validation and application services. Local fuzzing requires explicit confirmation in the menu.
 
 ```mermaid
 flowchart LR

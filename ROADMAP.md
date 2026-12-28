@@ -51,6 +51,13 @@
 - [ ] Validate the full Clang/libFuzzer/llvm-cov workflow on WSL2 and a compatible native Windows LLVM installation.
 - [ ] Add coverage comparison across runs after real-toolchain behavior is confirmed.
 
+## v0.8.0 — Terminal navigation
+
+- [x] Add a red CORRUPTIX banner and interactive numbered menu with guided prompts.
+- [x] Reuse the existing commands for menu actions and preserve machine-readable output for direct commands.
+- [x] Cover navigation, return after errors, paths with spaces, EOF, fuzz confirmation, and terminal color behavior.
+- [x] Correct the Windows mypy platform guard reported by v0.7.0 CI.
+
 ## Later research milestones
 
 - Add UBSan and GDB transcript parsers, then shared-service local API and dashboard.

@@ -5,6 +5,7 @@ import os
 import signal
 import stat
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -141,7 +142,7 @@ def _seed_files(corpus: Path, output: Path) -> list[tuple[str, bytes]]:
 
 def _kill_tree(process: subprocess.Popen[bytes]) -> None:
     """Stop the selected target and its children after a hard timeout."""
-    if os.name != "nt":
+    if sys.platform != "win32":
         try:
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:

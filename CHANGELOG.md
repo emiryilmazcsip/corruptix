@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Add a red CORRUPTIX banner and numbered terminal menu on interactive startup or `corruptix menu`.
+- Guide users through existing analysis, local AI, fuzzing, coverage, setup, history, duplicate grouping, and benchmark commands; return to the menu after actions and handled errors.
+- Preserve direct commands and JSON output; show help without prompts for redirected input/output.
+- Fix Windows mypy errors in the platform guard for Linux process cleanup found in v0.7.0 CI.
+
 ## 0.7.0
 
 - Add an opt-in, single-target local libFuzzer runner with copied seed inputs, run limits, bounded output, crash artifact hashes, and ASan log triage.
