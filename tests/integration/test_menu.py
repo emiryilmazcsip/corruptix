@@ -78,3 +78,13 @@ def test_json_command_has_no_banner(monkeypatch: MonkeyPatch) -> None:
     result = runner.invoke(app, ["doctor", "--json"])
     assert result.exit_code == 0
     assert json.loads(result.stdout)["status"] == "ready"
+
+
+def test_menu_inspects_crash_evidence_and_returns(monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr("corruptix.cli.main.interactive_terminal", lambda: True)
+    result = runner.invoke(app, ["menu"], input=f"10\n{SAMPLE}\n\n0\n")
+    assert result.exit_code == 0
+    assert "Faulting access" in result.stdout
+    assert "Report line 2" in result.stdout
+    assert "example.c:12" in result.stdout
+    assert "Corruptix closed." in result.stdout

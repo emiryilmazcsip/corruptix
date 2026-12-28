@@ -25,6 +25,7 @@ from corruptix.coverage.llvm import analyze_llvm_coverage
 from corruptix.fuzzing.libfuzzer import FuzzSettings, run_libfuzzer
 from corruptix.reporting.markdown import render_markdown
 from corruptix.reporting.review import build_review_packet
+from corruptix.reporting.terminal import diagnostic_text, print_diagnostic_details
 from corruptix.research.benchmark import run_benchmark
 from corruptix.storage.history import list_clusters, list_history, save_result
 
@@ -131,6 +132,10 @@ def analyze(
     review_json: Annotated[
         bool, typer.Option("--review-json", help="Emit AI claims with cited lines")
     ] = False,
+    details: Annotated[
+        bool,
+        typer.Option("--details", help="Show access, stacks, and cited report lines"),
+    ] = False,
     save: Annotated[
         bool, typer.Option("--save", help="Save metadata in local history")
     ] = False,
@@ -142,7 +147,7 @@ def analyze(
     ] = "qwen2.5-coder:7b",
 ) -> None:
     """Parse and classify an existing AddressSanitizer report."""
-    if sum((json_output, markdown, review_json)) > 1:
+    if sum((json_output, markdown, review_json, details)) > 1:
         _fail(CorruptixError("Choose one output format"), json_output=True)
     if review_json and not ai:
         _fail(CorruptixError("--review-json requires --ai"), json_output=True)
@@ -193,16 +198,21 @@ def analyze(
     table.add_column("Field")
     table.add_column("Value")
     for key in ("id", "filename", "size_bytes", "sha256", "format"):
-        table.add_row(key.replace("_", " "), str(data[key]))
+        table.add_row(key.replace("_", " "), diagnostic_text(str(data[key])))
     table.add_row("classification", result.finding.classification)
     table.add_row("stack frames", str(len(result.report.stack_frames)))
     if ai_result is not None:
         table.add_row("AI status", ai_result.status)
         if ai_result.response is not None:
-            table.add_row("AI hypothesis (unverified)", ai_result.response.summary)
+            table.add_row(
+                "AI hypothesis (unverified)",
+                diagnostic_text(ai_result.response.summary),
+            )
         elif ai_result.issues:
             table.add_row("AI note", "; ".join(ai_result.issues))
     console.print(table)
+    if details:
+        print_diagnostic_details(console, result)
 
 
 @app.command()

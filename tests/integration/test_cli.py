@@ -17,7 +17,7 @@ def test_help_and_version() -> None:
     assert runner.invoke(app, ["--help"]).exit_code == 0
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "0.8.0" in result.stdout
+    assert "0.8.1" in result.stdout
 
 
 def test_doctor_without_ollama(monkeypatch: MonkeyPatch) -> None:
@@ -37,6 +37,32 @@ def test_analyze_json() -> None:
     data = json.loads(result.stdout)
     assert data["format"] == "addresssanitizer"
     assert len(data["sha256"]) == 64
+
+
+def test_analysis_details_show_access_and_provenance() -> None:
+    result = runner.invoke(app, ["analyze", str(SAMPLE), "--details"])
+    assert result.exit_code == 0
+    assert "Faulting access" in result.stdout
+    assert "4 bytes" in result.stdout
+    assert "Report line 2" in result.stdout
+    assert "example.c:12" in result.stdout
+    assert "Free stack" in result.stdout
+
+
+def test_details_reject_conflicting_formats() -> None:
+    for option in ("--json", "--markdown", "--review-json"):
+        result = runner.invoke(app, ["analyze", str(SAMPLE), "--details", option])
+        assert result.exit_code == 2
+        assert json.loads(result.stdout)["error"] == "Choose one output format"
+
+
+def test_details_are_available_after_ai_fallback(monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setenv("CORRUPTIX_OLLAMA_URL", "https://example.com:11434")
+    result = runner.invoke(app, ["analyze", str(SAMPLE), "--details", "--ai"])
+    assert result.exit_code == 0
+    assert "fallback" in result.stdout
+    assert "Faulting access" in result.stdout
+    assert "example.c:12" in result.stdout
 
 
 def test_errors_are_machine_readable(tmp_path: Path) -> None:

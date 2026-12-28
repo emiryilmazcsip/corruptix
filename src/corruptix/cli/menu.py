@@ -29,6 +29,7 @@ OPTIONS = (
     ("7", "Duplicate groups", "Group repeated saved reports"),
     ("8", "Run a benchmark", "Choose a dataset manifest and experiment config"),
     ("9", "Command help", "Show all scriptable CLI commands"),
+    ("10", "Inspect crash evidence", "Access details, stacks, and cited report lines"),
     ("0", "Exit", ""),
 )
 
@@ -48,6 +49,9 @@ def _path(console: Console, label: str) -> str:
 
 
 def _command(choice: str, console: Console) -> list[str] | None:
+    if choice == "10":
+        path = _path(console, "Diagnostic report path")
+        return ["analyze", path, "--details"] if path else None
     if choice in {"1", "2"}:
         path = _path(console, "Diagnostic report path")
         if not path:

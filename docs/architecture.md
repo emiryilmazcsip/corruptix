@@ -1,8 +1,10 @@
-# v0.8.0 architecture
+# v0.8.1 architecture
 
 The CLI calls reusable application services. It does not read diagnostic files directly. Future API and dashboard interfaces should use the same services.
 
 The interactive numbered menu is a CLI presentation component. On a TTY, startup without a command opens the red welcome screen; redirected input/output receives ordinary help. Menu actions dispatch argument lists through the same Typer commands without a shell, preserving the existing validation and application services. Local fuzzing requires explicit confirmation in the menu.
+
+The terminal details renderer consumes the same `AnalysisResult` as the JSON and Markdown renderers. `analyze --details` and menu option 10 show parsed access facts, non-frame evidence, and frames grouped by role, each with its report line and evidence ID. Imported values use literal Rich text with control characters removed. The view limits observations to 32, uses the parser's 64-frame cap, and truncates long fields to 500 characters. Source locations are displayed from diagnostic evidence, with no source-file access.
 
 ```mermaid
 flowchart LR

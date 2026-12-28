@@ -58,6 +58,12 @@
 - [x] Cover navigation, return after errors, paths with spaces, EOF, fuzz confirmation, and terminal color behavior.
 - [x] Correct the Windows mypy platform guard reported by v0.7.0 CI.
 
+## v0.8.1 — Terminal evidence inspection
+
+- [x] Add menu option 10 and `analyze --details` for access observations and separate access, free, allocation, and other frames.
+- [x] Show log-line provenance, source locations, and evidence IDs with literal, bounded terminal rendering.
+- [x] Test missing information, terminal control removal, format conflicts, and menu navigation.
+
 ## Later research milestones
 
 - Add UBSan and GDB transcript parsers, then shared-service local API and dashboard.

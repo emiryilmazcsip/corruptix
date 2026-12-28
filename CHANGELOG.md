@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1
+
+- Add `analyze --details` and menu option 10 to view the faulting access, categorized stacks, original evidence excerpts, report lines, and evidence IDs in the terminal.
+- Render imported diagnostic text literally and remove terminal controls; mark missing fields and bound long displayed excerpts.
+- Preserve JSON, Markdown, and review JSON formats; reject combining them with the terminal detail format.
+
 ## 0.8.0
 
 - Add a red CORRUPTIX banner and numbered terminal menu on interactive startup or `corruptix menu`.

@@ -2,7 +2,7 @@
 
 **From crash to cause.**
 
-Corruptix is an open-source, local-first framework for local fuzzing and analysis of existing memory diagnostic reports. v0.8.0 adds a red interactive terminal menu to the libFuzzer runner, LLVM coverage analysis, AddressSanitizer crash triage, optional Ollama interpretation, and research benchmark workflow.
+Corruptix is an open-source, local-first framework for local fuzzing and analysis of existing memory diagnostic reports. v0.8.1 adds terminal evidence inspection to the red menu, libFuzzer runner, LLVM coverage analysis, AddressSanitizer crash triage, optional Ollama interpretation, and research benchmark workflow.
 
 Author: Emir T. Yilmaz.
 
@@ -11,6 +11,8 @@ Author: Emir T. Yilmaz.
 Run `uv run corruptix` in PowerShell, Windows Terminal, Linux, or WSL2 to open a red CORRUPTIX welcome screen. Enter an option number and press Enter to analyze a report, use local AI, run a trusted fuzz target, read coverage, check setup, view history or duplicate groups, or run a benchmark. Enter file paths when prompted; paths with spaces are supported, including pasted quoted paths. A blank path returns to the menu. Press `0` or Ctrl+C to exit. Fuzzing requires confirmation before the selected executable runs.
 
 `uv run corruptix menu` explicitly opens the same menu. Standard commands and `--help`, `--version`, and JSON output work directly. When input or output is redirected, running without a command shows help and does not prompt. Colors follow terminal capabilities and `NO_COLOR`. On a narrow terminal the banner becomes a compact CORRUPTIX title.
+
+Choose **10 — Inspect crash evidence** and enter a log path, such as `runs/menu-crash-1/fuzz.log`, to see the access kind and size, header and access evidence, and separate access, free, and allocation stacks. Each observation includes its input-log line and evidence ID. The direct equivalent is `uv run corruptix analyze FILE --details`; it also works with `--ai`. Referenced source locations come from the report; Corruptix does not open those files. Missing fields show `UNKNOWN`, absent stacks are labeled, and long fields are truncated. Details include local paths and addresses as reported, so review them before sharing. Use terminal scrollback to review long stacks and press Enter to return to the menu.
 
 ## Requirements
 
