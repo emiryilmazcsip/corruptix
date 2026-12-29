@@ -48,7 +48,8 @@
 - [x] Capture bounded target output and crash artifacts, and route ASan text through existing triage services.
 - [x] Read existing LLVM coverage JSON and report source-line and available branch coverage without executing imported reports.
 - [x] Include an educational C++ harness and cross-platform Python subprocess and coverage-parser tests.
-- [ ] Validate the full Clang/libFuzzer/llvm-cov workflow on WSL2 and a compatible native Windows LLVM installation.
+- [x] Validate the full WSL2 Clang/libFuzzer/llvm-cov workflow and an educational heap-overflow crash through the menu (user-run LLVM 21.1.8).
+- [ ] Validate a compatible native Windows LLVM installation; WSL2 remains the validated fuzzing path on a Windows host.
 - [ ] Add coverage comparison across runs after real-toolchain behavior is confirmed.
 
 ## v0.8.0 — Terminal navigation
@@ -63,6 +64,23 @@
 - [x] Add menu option 10 and `analyze --details` for access observations and separate access, free, allocation, and other frames.
 - [x] Show log-line provenance, source locations, and evidence IDs with literal, bounded terminal rendering.
 - [x] Test missing information, terminal control removal, format conflicts, and menu navigation.
+
+## v0.8.2 — Compact stacks
+
+- [x] Prefer source frames in a compact terminal view, retain citations, and report omitted counts.
+- [x] Allow full parsed stack expansion through menu option 10 and `--details --full-stack`.
+
+## Proposed v1.0 release gates
+
+The v1.0 scope is a local CLI for trusted local libFuzzer runs, LLVM coverage analysis, ASan report triage, and optional evidence-checked local AI. Version numbers do not measure completion percentage. Development checks continue during feature work; the final comparison study follows feature and prompt freeze.
+
+- [ ] Harden the supported ASan syntax and incomplete-report handling against a larger development corpus, with regressions for observed failures.
+- [ ] Finish reliable run/result inspection and export workflows, document storage compatibility, and resolve remaining subprocess/resource-limit risks for supported platforms.
+- [ ] Validate installation and offline use on Windows for analysis and Linux/WSL2 for fuzzing and coverage, and publish the exact support matrix. Native Windows fuzzing may remain experimental if it cannot be validated.
+- [ ] Curate a rights-cleared real-report development set plus 100 distinct held-out cases; independently review labels, keep duplicate bug families together, and freeze hashes and splits before tuning.
+- [ ] Freeze inputs, allowed tools, time budgets, prompts, model identifiers, and scoring rules for the user's personal, agent, and Claude comparisons. Verify access and capabilities of the specific Claude program before scheduling its runs.
+- [ ] Run the frozen evaluations, preserve actual outputs and failures, score evidence support and abstentions with human review, and publish measured results and limitations.
+- [ ] Complete release documentation, example outputs, and final Windows/Linux CI checks before tagging v1.0.
 
 ## Later research milestones
 

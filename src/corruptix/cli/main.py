@@ -136,6 +136,10 @@ def analyze(
         bool,
         typer.Option("--details", help="Show access, stacks, and cited report lines"),
     ] = False,
+    full_stack: Annotated[
+        bool,
+        typer.Option("--full-stack", help="Expand all parsed frames with --details"),
+    ] = False,
     save: Annotated[
         bool, typer.Option("--save", help="Save metadata in local history")
     ] = False,
@@ -149,6 +153,8 @@ def analyze(
     """Parse and classify an existing AddressSanitizer report."""
     if sum((json_output, markdown, review_json, details)) > 1:
         _fail(CorruptixError("Choose one output format"), json_output=True)
+    if full_stack and not details:
+        _fail(CorruptixError("--full-stack requires --details"), json_output=True)
     if review_json and not ai:
         _fail(CorruptixError("--review-json requires --ai"), json_output=True)
     try:
@@ -212,7 +218,7 @@ def analyze(
             table.add_row("AI note", "; ".join(ai_result.issues))
     console.print(table)
     if details:
-        print_diagnostic_details(console, result)
+        print_diagnostic_details(console, result, full_stack=full_stack)
 
 
 @app.command()

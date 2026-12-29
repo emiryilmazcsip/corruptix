@@ -5,4 +5,4 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("corruptix")
 except PackageNotFoundError:
-    __version__ = "0.8.1"
+    __version__ = "0.8.2"

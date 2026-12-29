@@ -7,7 +7,32 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
-from corruptix.models.diagnostic import AnalysisResult
+from corruptix.models.diagnostic import AnalysisResult, StackFrame
+
+
+def _source_frames(frames: list[StackFrame]) -> list[StackFrame]:
+    """Prefer symbolized source frames using a display heuristic, not attribution."""
+    selected = []
+    for frame in frames:
+        function = frame.function or ""
+        location = (frame.location or "").replace("\\", "/")
+        if (
+            not re.search(r":\d+(?::\d+)?(?:\s|$)", location)
+            or location.startswith(("/usr/", "/lib/", "/lib64/"))
+            or function.startswith(
+                (
+                    "fuzzer::",
+                    "std::",
+                    "__asan",
+                    "__sanitizer",
+                    "operator new",
+                    "operator delete",
+                )
+            )
+        ):
+            continue
+        selected.append(frame)
+    return selected
 
 
 def diagnostic_text(value: str, *, limit: int = 500) -> Text:
@@ -19,7 +44,9 @@ def diagnostic_text(value: str, *, limit: int = 500) -> Text:
     )
 
 
-def print_diagnostic_details(console: Console, result: AnalysisResult) -> None:
+def print_diagnostic_details(
+    console: Console, result: AnalysisResult, *, full_stack: bool = False
+) -> None:
     """Show parsed facts with provenance; do not read referenced source files."""
     report = result.report
     facts = Table(title="Faulting access", border_style="red")
@@ -57,6 +84,11 @@ def print_diagnostic_details(console: Console, result: AnalysisResult) -> None:
     if len(observations) > 32:
         console.print("Additional diagnostic observations omitted from this view.")
     by_id = {item.id: item for item in report.evidence}
+    if not full_stack:
+        console.print(
+            "Compact stacks: prefer source frames outside recognized runtime paths "
+            "and symbols; otherwise show top frames. This is a display heuristic."
+        )
     for role, title in (
         ("access", "Access stack"),
         ("free", "Free stack"),
@@ -64,13 +96,18 @@ def print_diagnostic_details(console: Console, result: AnalysisResult) -> None:
         ("other", "Other stack frames"),
     ):
         frames = [frame for frame in report.stack_frames if frame.role == role]
-        if role == "other" and not frames:
+        if role == "other" and (not frames or not full_stack):
+            if frames and not full_stack:
+                console.print(
+                    f"{len(frames)} other stack frames hidden in compact view."
+                )
             continue
         console.print(Text(title, style="bold red"))
         if not frames:
             console.print("No frames present in the parsed report.")
             continue
-        for frame in frames:
+        visible = frames if full_stack else (_source_frames(frames) or frames)[:3]
+        for frame in visible:
             body = Text()
             body.append(
                 f"Report line {frame.line_number} | evidence {frame.evidence_id}\n",
@@ -80,9 +117,19 @@ def print_diagnostic_details(console: Console, result: AnalysisResult) -> None:
             body.append_text(diagnostic_text(frame.function or "UNKNOWN"))
             body.append("\nSource location: ", style="bold")
             body.append_text(diagnostic_text(frame.location or "UNKNOWN"))
-            body.append("\nReported line: ", style="bold")
-            body.append_text(diagnostic_text(by_id[frame.evidence_id].excerpt))
+            if full_stack:
+                body.append("\nReported line: ", style="bold")
+                body.append_text(diagnostic_text(by_id[frame.evidence_id].excerpt))
             console.print(Panel(body, title=f"#{frame.index}", border_style="red"))
+        if len(visible) < len(frames):
+            console.print(
+                f"Showing {len(visible)} of {len(frames)} frames in this stack."
+            )
+    if not full_stack:
+        console.print(
+            "Use --details --full-stack, or choose full stacks in menu "
+            "option 10, to expand."
+        )
     console.print(
         "Details show the first parsed ASan report and at most 64 stack frames. "
         "Long fields are truncated for display."

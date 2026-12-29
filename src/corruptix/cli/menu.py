@@ -51,7 +51,12 @@ def _path(console: Console, label: str) -> str:
 def _command(choice: str, console: Console) -> list[str] | None:
     if choice == "10":
         path = _path(console, "Diagnostic report path")
-        return ["analyze", path, "--details"] if path else None
+        if not path:
+            return None
+        args = ["analyze", path, "--details"]
+        if Confirm.ask("Expand all stack frames?", default=False, console=console):
+            args.append("--full-stack")
+        return args
     if choice in {"1", "2"}:
         path = _path(console, "Diagnostic report path")
         if not path:

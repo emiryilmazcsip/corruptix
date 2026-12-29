@@ -2,7 +2,7 @@
 
 **From crash to cause.**
 
-Corruptix is an open-source, local-first framework for local fuzzing and analysis of existing memory diagnostic reports. v0.8.1 adds terminal evidence inspection to the red menu, libFuzzer runner, LLVM coverage analysis, AddressSanitizer crash triage, optional Ollama interpretation, and research benchmark workflow.
+Corruptix is an open-source, local-first framework for local fuzzing and analysis of existing memory diagnostic reports. v0.8.2 adds compact terminal evidence inspection with optional full stacks to the red menu, libFuzzer runner, LLVM coverage analysis, AddressSanitizer crash triage, optional Ollama interpretation, and research benchmark workflow.
 
 Author: Emir T. Yilmaz.
 
@@ -13,6 +13,8 @@ Run `uv run corruptix` in PowerShell, Windows Terminal, Linux, or WSL2 to open a
 `uv run corruptix menu` explicitly opens the same menu. Standard commands and `--help`, `--version`, and JSON output work directly. When input or output is redirected, running without a command shows help and does not prompt. Colors follow terminal capabilities and `NO_COLOR`. On a narrow terminal the banner becomes a compact CORRUPTIX title.
 
 Choose **10 — Inspect crash evidence** and enter a log path, such as `runs/menu-crash-1/fuzz.log`, to see the access kind and size, header and access evidence, and separate access, free, and allocation stacks. Each observation includes its input-log line and evidence ID. The direct equivalent is `uv run corruptix analyze FILE --details`; it also works with `--ai`. Referenced source locations come from the report; Corruptix does not open those files. Missing fields show `UNKNOWN`, absent stacks are labeled, and long fields are truncated. Details include local paths and addresses as reported, so review them before sharing. Use terminal scrollback to review long stacks and press Enter to return to the menu.
+
+When option 10 asks **Expand all stack frames?**, press Enter for a compact view or answer `y` for the full parsed stacks. Compact mode shows up to three preferred source frames per access, free, or allocation stack. It skips recognized runtime symbols and paths when source frames are available, otherwise falls back to the top frames, and reports omitted frame counts. This is a display heuristic, not a root-cause determination. The direct full view is `uv run corruptix analyze FILE --details --full-stack`. Full output restores runtime frames, other stacks, and original frame excerpts. JSON and Markdown exports retain the full parsed evidence.
 
 ## Requirements
 

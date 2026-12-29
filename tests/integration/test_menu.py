@@ -82,9 +82,18 @@ def test_json_command_has_no_banner(monkeypatch: MonkeyPatch) -> None:
 
 def test_menu_inspects_crash_evidence_and_returns(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setattr("corruptix.cli.main.interactive_terminal", lambda: True)
-    result = runner.invoke(app, ["menu"], input=f"10\n{SAMPLE}\n\n0\n")
+    result = runner.invoke(app, ["menu"], input=f"10\n{SAMPLE}\nn\n\n0\n")
     assert result.exit_code == 0
     assert "Faulting access" in result.stdout
     assert "Report line 2" in result.stdout
     assert "example.c:12" in result.stdout
     assert "Corruptix closed." in result.stdout
+
+
+def test_menu_can_expand_full_stacks(monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.setattr("corruptix.cli.main.interactive_terminal", lambda: True)
+    fixture = Path(__file__).parents[1] / "fixtures/asan_uaf_roles.log"
+    result = runner.invoke(app, ["menu"], input=f"10\n{fixture}\ny\n\n0\n")
+    assert result.exit_code == 0
+    assert "pthread_create" in result.stdout
+    assert "Reported line:" in result.stdout

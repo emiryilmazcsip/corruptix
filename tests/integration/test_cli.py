@@ -17,7 +17,7 @@ def test_help_and_version() -> None:
     assert runner.invoke(app, ["--help"]).exit_code == 0
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "0.8.1" in result.stdout
+    assert "0.8.2" in result.stdout
 
 
 def test_doctor_without_ollama(monkeypatch: MonkeyPatch) -> None:
@@ -63,6 +63,17 @@ def test_details_are_available_after_ai_fallback(monkeypatch: MonkeyPatch) -> No
     assert "fallback" in result.stdout
     assert "Faulting access" in result.stdout
     assert "example.c:12" in result.stdout
+
+
+def test_full_stack_requires_details_and_expands_frames() -> None:
+    result = runner.invoke(app, ["analyze", str(SAMPLE), "--full-stack"])
+    assert result.exit_code == 2
+    assert json.loads(result.stdout)["error"] == "--full-stack requires --details"
+    fixture = Path(__file__).parents[1] / "fixtures/asan_uaf_roles.log"
+    result = runner.invoke(app, ["analyze", str(fixture), "--details", "--full-stack"])
+    assert result.exit_code == 0
+    assert "pthread_create" in result.stdout
+    assert "Reported line:" in result.stdout
 
 
 def test_errors_are_machine_readable(tmp_path: Path) -> None:

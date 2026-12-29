@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2
+
+- Make terminal details compact by default, preferring up to three source frames per main stack with a top-frame fallback and visible omitted counts.
+- Add `--details --full-stack` and a menu prompt to restore all parsed frames and original frame excerpts.
+- Record the user's successful WSL2 LLVM coverage and educational crash workflow, and define remaining v1.0 release gates in the roadmap.
+
 ## 0.8.1
 
 - Add `analyze --details` and menu option 10 to view the faulting access, categorized stacks, original evidence excerpts, report lines, and evidence IDs in the terminal.
